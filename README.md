@@ -28,12 +28,14 @@ node 01-creational/builder.ts
 DesignPatterns/
 ├── README.md
 ├── NOTES.md                      ← revision notes (diagrams + galtiyan + self-test)
-└── 01-creational/
-    ├── singleton.ts              ← DB connection, sirf ek object
-    ├── factory.ts                ← Notifications: Email / SMS / WhatsApp
-    ├── builder.ts                ← Domino's style pizza builder
-    ├── prototype.ts              ← Shaadi invitation card clone
-    └── abstract-factory.ts       ← Light / Dark theme UI family
+├── 01-creational/
+│   ├── singleton.ts              ← DB connection, sirf ek object
+│   ├── factory.ts                ← Notifications: Email / SMS / WhatsApp
+│   ├── builder.ts                ← Domino's style pizza builder
+│   ├── prototype.ts              ← Shaadi invitation card clone
+│   └── abstract-factory.ts       ← Light / Dark theme UI family
+└── 02-behavioral/
+    └── strategy.ts               ← Checkout: payment + discount strategies
 ```
 
 ---
@@ -54,7 +56,7 @@ DesignPatterns/
 
 | # | Pattern | Example | Status |
 |---|---|---|---|
-| 6 | Strategy | Checkout payment (UPI / Card / COD) | ⏳ In progress |
+| 6 | Strategy | Checkout: payment (UPI / Card / COD / Wallet) + discount | ✅ |
 | 7 | Observer | | 🔜 |
 | 8 | Command | | 🔜 |
 | 9 | State | | 🔜 |
@@ -92,3 +94,6 @@ DesignPatterns/
 - **Reassign vs Mutate:** copy test karni ho toh hamesha mutate karke test karo
 - **Defensive copy:** constructor mein bahar se aaye array/object ki apni copy rakho
 - **Open/Closed Principle:** naya feature = naya code add karo, purana mat chhedo
+- **`throw` vs `console.log`:** fail hone pe `throw` karo, taaki caller ruk jaaye (warna "Order confirmed" bina payment ke 😅)
+- **Guard clause:** galat case pehle check karke `throw`, phir `else` ki zaroorat nahi
+- **Class ya function strategy:** state yaad rakhni ho toh class, warna simple function kaafi

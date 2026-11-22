@@ -13,10 +13,12 @@
 4. Prototype
 5. Abstract Factory
 6. 🏁 Creational summary
-7. Concept: `this` kya hai?
-8. Concept: Reference vs Copy (shallow/deep, reassign/mutate, defensive copy)
-9. Node + TypeScript tips
-10. Quick revision table
+7. Strategy (Behavioral)
+8. Concept: `this` kya hai?
+9. Concept: Reference vs Copy (shallow/deep, reassign/mutate, defensive copy)
+10. Concept: `throw` vs `console.log`
+11. Node + TypeScript tips
+12. Quick revision table
 
 ---
 
@@ -38,7 +40,7 @@ Ye ready-made code nahi hai, ek **soch ka tareeka (template)** hai.
  "Object kaise          "Objects kaise         "Objects aapas mein
    banta hai?"           jude hain?"           kaise baat karte hain?"
         │                      │                      │
-   • Singleton ✅         • Adapter              • Strategy
+   • Singleton ✅         • Adapter              • Strategy ✅
    • Factory ✅           • Decorator            • Observer
    • Builder ✅           • Facade               • Command
    • Prototype ✅         • Proxy                • State
@@ -878,6 +880,204 @@ Output:
 
 ---
 
+# 🎭 BEHAVIORAL PATTERNS
+> Sawal: **"Objects apna kaam kaise karein, aur aapas mein kaise baat karein?"**
+
+---
+
+## 6️⃣ Strategy Pattern (Behavioral)
+
+📁 File: `02-behavioral/strategy.ts`
+
+### Ek line mein
+Ek kaam karne ke **kai tareeke (algorithms)** hain. Har tareeka **alag class/function** mein rakho, aur **runtime pe swap** kar lo.
+
+### Real life 🗺️
+Google Maps: destination same, par route ka tareeka aap chunte ho: 🚗 Car / 🏍️ Bike / 🚶 Walk. Button dabate hi algorithm badalta hai, app wahi rehti hai.
+
+### Problem ❌
+```ts
+class BadCheckout {
+  pay(amount: number, method: string): void {
+    if (method === "upi") { ... }
+    else if (method === "card") { ... }
+    else if (method === "cod") { ... }
+    else throw new Error("Unknown method");
+  }
+}
+```
+- Naya method (Wallet, EMI) = **ye class edit karo**, Open/Closed toot gaya
+- Har branch badhti jaayegi, ek function 500 lines ka
+- Card ka logic alag se test karna mushkil
+
+### Solution ✅: 3 parts
+```
+1. Strategy interface    → sab tareekon ka contract: pay()
+2. Concrete strategies   → UpiPayment, CardPayment, CodPayment, WalletPayment
+3. Context               → Checkout: kaam karwata hai, TAREEKA strategy pe chhod deta hai
+```
+
+### Structure
+```
+              Checkout (context)
+           ┌───────────────────────────┐
+           │ strategy ─────────────────┼───► [ abhi jo laga hai ]
+           │ discount ─────────────────┼───► [ discount function ]
+           │ placeOrder(amount)        │
+           │ setStrategy() / setDiscount()
+           └───────────────────────────┘
+                                               «interface» PaymentStrategy
+                                                    + pay(amount)
+                                                         ▲
+                        ┌──────────────┬─────────────────┼──────────────┐
+                    UpiPayment    CardPayment       CodPayment    WalletPayment
+                                                                  (balance yaad)
+
+  setStrategy(new CardPayment(...))  →  arrow Card pe shift 🔄
+  checkout object WAHI hai, sirf uska "tareeka" badla
+```
+
+### Flow diagram: `placeOrder(1000)` (festive discount + UPI)
+```
+ sale.placeOrder(1000)
+        │
+        ▼
+ "🛒 Order total: ₹1000"
+        │
+        ▼
+ Step 1: this.discount(1000) ──► festiveDiscount ──► 800
+        │                         "🏷️ Discount ke baad: ₹800"
+        ▼
+ Step 2: this.strategy.pay(800) ──► UpiPayment.pay(800)
+        │
+        │   ❌ throw hua? ──► placeOrder wahin ruk jaata hai,
+        │                     "Order confirmed" NAHI chalega
+        ▼
+ "✅ Order confirmed"
+
+ 🎯 Checkout mein EK BHI if-else nahi
+```
+
+### Code (final version)
+```ts
+// 1️⃣ Strategy interface
+interface PaymentStrategy {
+  pay(amount: number): void;
+}
+
+// 2️⃣ Concrete strategies
+class UpiPayment implements PaymentStrategy {
+  upiId: string;
+  constructor(upiId: string) { this.upiId = upiId; }
+  pay(amount: number): void {
+    console.log(`📲 UPI (${this.upiId}) se ₹${amount} pay kiya`);
+  }
+}
+
+class CardPayment implements PaymentStrategy {
+  cardNumber: string;
+  constructor(cardNumber: string) { this.cardNumber = cardNumber; }
+  pay(amount: number): void {
+    const fee = amount * 0.02;
+    const last4 = this.cardNumber.slice(-4);
+    console.log(`💳 Card ****${last4} se ₹${amount + fee} pay kiya (2% fee: ₹${fee})`);
+  }
+}
+
+class CodPayment implements PaymentStrategy {
+  pay(amount: number): void {
+    console.log(`💵 COD: delivery pe ₹${amount + 30} dena (₹30 COD charge)`);
+  }
+}
+
+class WalletPayment implements PaymentStrategy {
+  balance: number;                       // 👈 state yaad rakhni hai → CLASS
+  constructor(balance: number) { this.balance = balance; }
+
+  pay(amount: number): void {
+    if (amount > this.balance) {         // guard clause
+      throw new Error(`Wallet mein paisa kam hai (balance: ₹${this.balance})`);
+    }
+    this.balance -= amount;
+    console.log(`👛 Wallet se ₹${amount} pay kiya, bacha balance: ₹${this.balance}`);
+  }
+}
+
+// 🏷️ Discount strategies: koi state nahi → sirf FUNCTION
+type DiscountFn = (amount: number) => number;
+const noDiscount: DiscountFn = (amt) => amt;
+const festiveDiscount: DiscountFn = (amt) => amt * 0.8;                     // 20% off
+const flat100Discount: DiscountFn = (amt) => (amt > 500 ? amt - 100 : amt);
+
+// 3️⃣ Context: DO strategies ek saath
+class Checkout {
+  private strategy: PaymentStrategy;
+  private discount: DiscountFn;
+
+  constructor(strategy: PaymentStrategy, discount: DiscountFn = noDiscount) {
+    this.strategy = strategy;
+    this.discount = discount;            // default param → purane calls waise hi chalenge
+  }
+
+  setStrategy(strategy: PaymentStrategy): void { this.strategy = strategy; }
+  setDiscount(discount: DiscountFn): void { this.discount = discount; }
+
+  placeOrder(amount: number): void {
+    console.log(`🛒 Order total: ₹${amount}`);
+    const finalAmount = this.discount(amount);
+    if (finalAmount !== amount) console.log(`🏷️ Discount ke baad: ₹${finalAmount}`);
+    this.strategy.pay(finalAmount);
+    console.log("✅ Order confirmed\n");
+  }
+}
+
+// Use
+const sale = new Checkout(new UpiPayment("rahul@okaxis"), festiveDiscount);
+sale.placeOrder(1000);                    // ₹800 UPI se
+
+sale.setDiscount(flat100Discount);
+sale.setStrategy(new CardPayment("4111222233334444"));
+sale.placeOrder(1000);                    // ₹900 + 2% fee = ₹918 Card se
+
+const w = new Checkout(new WalletPayment(1000));
+w.placeOrder(500);                        // bacha ₹500
+try {
+  w.placeOrder(800);                      // ❌ Wallet mein paisa kam hai
+} catch (e) {
+  console.log("❌", (e as Error).message);
+}
+```
+
+### Class ya Function?
+| Strategy mein... | Use karo | Example |
+|---|---|---|
+| **Data/state** yaad rakhna hai | **Class** | `WalletPayment` (balance), `UpiPayment` (upiId) |
+| Bas ek chhota calculation | **Function** | `festiveDiscount`, `arr.sort((a, b) => a - b)` |
+
+### Ek context, kai strategies
+`Checkout` ke paas **do alag** strategies hain (payment + discount), aur dono **independently** swap hoti hain. 3 payments × 3 discounts = 9 combinations, bina ek bhi `if` ke.
+
+### Factory vs Strategy
+| Factory | Strategy |
+|---|---|
+| Creational: object **banata** hai | Behavioral: kaam ka **tareeka** badalta hai |
+| "**Kaunsa** object banau?" | "Ye kaam **kaise** karu?" |
+| Object bana, kaam khatam | Context strategy ko **pakad ke rakhta** hai, runtime pe swap |
+
+Saath mein: `checkout.setStrategy(PaymentFactory.create("upi"))`
+
+### 📌 Yaad rakho
+- ✅ **Kab:** Ek kaam ke kai tareeke (payment, discount, sorting, route, compression); behaviour badalne wali lambi `if-else`; runtime swap
+- ⚠️ **Kab nahi:** Sirf 2 simple tareeke jo kabhi nahi badlenge, toh ek `if` kaafi hai
+
+### 🐞 Meri galtiyan (homework se seekha)
+1. **Fail hone pe `console.log` kiya, `throw` nahi.** Wallet mein paisa kam tha, `"Insufficient balance"` print hua, **phir bhi "✅ Order confirmed"** aa gaya. `Checkout` ko pata hi nahi chala ki payment fail hua. Real app mein customer ko free saamaan mil jaata! 😅 Fix: `throw new Error(...)`, aur bahar `try/catch`. (Detail neeche "`throw` vs `console.log`" mein.)
+2. **`if/else` ki jagah guard clause:** galat case pehle check karo aur `throw` karo. Phir `else` ki zaroorat nahi, code seedha rehta hai.
+
+🎤 **Interview:** *"Strategy defines a family of algorithms, encapsulates each one, and makes them interchangeable at runtime."*
+
+---
+
 ## 🔹 Concept: `this` kya hai?
 
 ### `this` = "main khud" 🙋
@@ -990,6 +1190,67 @@ Bina iske: `myTheme.color = "neon-green"` bahar kiya → card ka colour bhi bada
 
 ---
 
+## 🔹 Concept: `throw` vs `console.log`
+
+### Bug 🐛
+```ts
+pay(amount: number): void {
+  if (this.balance >= amount) { ... }
+  else {
+    console.log("Insufficient balance");   // sirf print
+  }
+}
+```
+```
+ 🛒 Order total: ₹800
+ Insufficient balance: ₹500
+ ✅ Order confirmed        😱 paisa nahi mila, phir bhi confirm!
+```
+
+### Kyun?
+```
+ console.log                              throw
+ ───────────                              ─────
+ Checkout.placeOrder(800)                 Checkout.placeOrder(800)
+    │                                        │
+    ├── pay(800)                             ├── pay(800)
+    │     └── print "Insufficient"           │     └── throw Error 💥
+    │         return normal 🤷               │            │
+    │                                        │   ❌ placeOrder YAHIN ruk gaya
+    └── "✅ Order confirmed"  ← galat!       │            │
+                                             ▼            ▼
+                                          try/catch pakadta hai:
+                                          "❌ Wallet mein paisa kam hai"
+```
+
+### Fix
+```ts
+pay(amount: number): void {
+  if (amount > this.balance) {
+    throw new Error(`Wallet mein paisa kam hai (balance: ₹${this.balance})`);
+  }
+  this.balance -= amount;
+  // ...
+}
+
+try {
+  checkout.placeOrder(800);
+} catch (e) {
+  console.log("❌", (e as Error).message);
+}
+```
+
+### Rule 📌
+| | `console.log` | `throw` |
+|---|---|---|
+| Kya karta hai | Sirf screen pe likhta hai | Kaam **rok deta hai**, caller ko batata hai |
+| Caller ko pata chalta hai? | ❌ | ✅ |
+| Kab | Info dikhani ho | Kuch **fail** hua, aage nahi badhna |
+
+> **Fail hua aur aage ka kaam nahi hona chahiye → `throw`.** Aur jo call kare, wo `try/catch` lagaye, warna program crash.
+
+---
+
 ## 🔹 Node + TypeScript tips
 
 - `node file.ts` sirf types **hatata** hai, types **check nahi karta**.
@@ -1010,7 +1271,11 @@ Bina iske: `myTheme.color = "neon-green"` bahar kiya → card ka colour bhi bada
 | **Builder** | Creational | Step-by-step complex object | Domino's order | `return this` + `build()` mein validation |
 | **Prototype** | Creational | Copy se naya object | Invitation card photocopy | `clone()` + deep copy (spread) |
 | **Abstract Factory** | Creational | Matching family of objects | Furniture set / Dark theme | Interface with `createA()` + `createB()` |
+| **Strategy** | Behavioral | Kaam ke tareeke runtime pe swap | Google Maps: Car/Bike/Walk | Context + interface + `setStrategy()` |
 
 ---
 
-## ⏭️ Next: Strategy Pattern (Behavioral)
+## ⏭️ Next: Structural Patterns, starting with Adapter
+
+Order: Adapter → Decorator → Facade → Proxy → Composite → (Bridge, Flyweight brief)
+Phir baaki Behavioral: Observer → Command → State → Chain of Responsibility
