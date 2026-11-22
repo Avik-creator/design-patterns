@@ -1,0 +1,94 @@
+# 🧩 Design Patterns (Hinglish mein)
+
+GoF design patterns ko **TypeScript** mein, **Hinglish** explanations ke saath seekhne ka mera repo.
+Har pattern ka code maine khud type kiya hai, homework kiya hai, aur jo galtiyan ki unse seekha hai.
+
+📘 **Poori revision notes:** [`NOTES.md`](./NOTES.md)
+Isme flow diagrams, real-life examples, "meri galtiyan" sections, interview one-liners aur self-test hain.
+
+---
+
+## 🚀 Kaise chalayein
+
+Kuch install nahi karna. **Node 22.18+** (ya 23.6+) `.ts` files seedha chala leta hai:
+
+```bash
+node 01-creational/singleton.ts
+node 01-creational/builder.ts
+```
+
+> ⚠️ Node sirf types **hatata** hai, **check nahi karta**. Type errors VS Code ki laal lines mein dikhenge.
+> Isliye `enum` aur `constructor(private x)` jaisa syntax use nahi kiya: union types aur explicit fields use kiye hain.
+
+---
+
+## 📂 Structure
+
+```
+DesignPatterns/
+├── README.md
+├── NOTES.md                      ← revision notes (diagrams + galtiyan + self-test)
+└── 01-creational/
+    ├── singleton.ts              ← DB connection, sirf ek object
+    ├── factory.ts                ← Notifications: Email / SMS / WhatsApp
+    ├── builder.ts                ← Domino's style pizza builder
+    ├── prototype.ts              ← Shaadi invitation card clone
+    └── abstract-factory.ts       ← Light / Dark theme UI family
+```
+
+---
+
+## 📈 Progress
+
+### Creational: "Object kaise banta hai?" ✅ Complete
+
+| # | Pattern | Example | Status |
+|---|---|---|---|
+| 1 | Singleton | Database connection | ✅ |
+| 2 | Factory (Simple + Factory Method) | Notifications, Courier logistics | ✅ |
+| 3 | Builder | Pizza order | ✅ |
+| 4 | Prototype | Invitation card template | ✅ |
+| 5 | Abstract Factory | Light / Dark theme | ✅ |
+
+### Behavioral: "Objects aapas mein kaise baat karte hain?"
+
+| # | Pattern | Example | Status |
+|---|---|---|---|
+| 6 | Strategy | Checkout payment (UPI / Card / COD) | ⏳ In progress |
+| 7 | Observer | | 🔜 |
+| 8 | Command | | 🔜 |
+| 9 | State | | 🔜 |
+| 10 | Chain of Responsibility | | 🔜 |
+
+### Structural: "Objects kaise jude hain?"
+
+| # | Pattern | Status |
+|---|---|---|
+| 11 | Adapter | 🔜 |
+| 12 | Decorator | 🔜 |
+| 13 | Facade | 🔜 |
+| 14 | Proxy | 🔜 |
+| 15 | Composite | 🔜 |
+
+---
+
+## 🧠 Creational: ek nazar mein
+
+```
+ Mujhe object chahiye...
+        │
+        ├── sirf EK, poore app mein?            → Singleton
+        ├── KAUNSA banega, runtime pe decide?   → Factory
+        ├── matching SET / family?              → Abstract Factory
+        ├── bahut optional PARTS, step by step? → Builder
+        └── existing ki COPY?                   → Prototype
+```
+
+## 🔑 Concepts jo raaste mein seekhe
+
+- **`this`:** dot ke left wala object; `return this` se method chaining
+- **Reference vs Copy:** array/object assign karne pe share hota hai, copy nahi
+- **Shallow vs Deep clone:** andar ke array/object ki bhi copy banao (`[...arr]`, `{ ...obj }`)
+- **Reassign vs Mutate:** copy test karni ho toh hamesha mutate karke test karo
+- **Defensive copy:** constructor mein bahar se aaye array/object ki apni copy rakho
+- **Open/Closed Principle:** naya feature = naya code add karo, purana mat chhedo

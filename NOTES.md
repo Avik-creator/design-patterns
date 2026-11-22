@@ -1,0 +1,1016 @@
+# 📘 Design Patterns: Revision Notes (Hinglish)
+
+> Language: **TypeScript**. Chalane ke liye: `node file.ts` (Node 26, kuch install nahi karna)
+
+---
+
+## 📑 Index
+
+0. Design Pattern kya hai?
+1. Singleton
+2. Factory (Simple Factory + Factory Method)
+3. Builder
+4. Prototype
+5. Abstract Factory
+6. 🏁 Creational summary
+7. Concept: `this` kya hai?
+8. Concept: Reference vs Copy (shallow/deep, reassign/mutate, defensive copy)
+9. Node + TypeScript tips
+10. Quick revision table
+
+---
+
+## 0️⃣ Design Pattern kya hai?
+
+**Design pattern** = ek common problem ka **tested solution**, jo developers saalon se use karte aa rahe hain.
+Ye ready-made code nahi hai, ek **soch ka tareeka (template)** hai.
+
+> Ghar banate waqt har baar "door kaise banaun" naye sire se nahi sochte, standard design follow karte ho. Patterns bhi waise hi hain.
+
+### 3 Families (GoF: "Gang of Four" book)
+
+```
+                         DESIGN PATTERNS
+                               │
+        ┌──────────────────────┼──────────────────────┐
+        │                      │                      │
+   CREATIONAL             STRUCTURAL             BEHAVIORAL
+ "Object kaise          "Objects kaise         "Objects aapas mein
+   banta hai?"           jude hain?"           kaise baat karte hain?"
+        │                      │                      │
+   • Singleton ✅         • Adapter              • Strategy
+   • Factory ✅           • Decorator            • Observer
+   • Builder ✅           • Facade               • Command
+   • Prototype ✅         • Proxy                • State
+   • Abstract Factory ✅  • Composite            • Chain of Responsibility
+```
+
+**Learning order:** Singleton → Factory → Builder → Strategy → Observer → Adapter → Decorator → Facade → baaki
+
+---
+
+## 1️⃣ Singleton Pattern (Creational)
+
+📁 File: `01-creational/singleton.ts`
+
+### Ek line mein
+Poore app mein is class ka **sirf EK hi object** banega, aur sab usi ko use karenge.
+
+### Real life 🏛️
+Desh ka ek hi Prime Minister hota hai. Har ministry apna alag PM bana le toh chaos ho jayega.
+
+### Problem ❌
+```
+ file1.ts → new Database() → Connection #1
+ file2.ts → new Database() → Connection #2     💸 50 connections, memory waste,
+ file3.ts → new Database() → Connection #3        config bhi alag-alag ho sakti hai
+```
+
+### Solution ✅: 3 steps
+1. `private static instance`: class ke andar ek jagah jahan ek hi object rahega
+2. `private constructor`: bahar se koi `new` nahi kar payega
+3. `static getInstance()`: object lene ka **ek hi darwaza**
+
+### Flow diagram
+
+```
+   Database.getInstance() call hua
+               │
+               ▼
+     ┌─────────────────────┐
+     │ instance === null ? │
+     └─────────────────────┘
+          │            │
+        HAAN          NAHI
+   (pehli baar)    (pehle se bana hai)
+          │            │
+          ▼            │
+   new Database()      │
+   instance mein       │
+   save karo           │
+          │            │
+          └─────┬──────┘
+                ▼
+       return instance   ← har baar SAME object
+```
+
+```
+ file1.ts ──┐
+ file2.ts ──┼──► Database.getInstance() ──► [ ek hi Database object ]
+ file3.ts ──┘
+```
+
+### Code
+```ts
+class Database {
+  private static instance: Database | null = null;   // Step 1
+  connectionId: number;
+
+  private constructor() {                             // Step 2
+    this.connectionId = Math.floor(Math.random() * 10000);
+    console.log(`Connection bana, id = ${this.connectionId}`);
+  }
+
+  static getInstance(): Database {                    // Step 3
+    if (Database.instance === null) {
+      Database.instance = new Database();             // lazy initialization
+    }
+    return Database.instance;
+  }
+
+  query(sql: string): void {
+    console.log(`[DB #${this.connectionId}] ${sql}`);
+  }
+}
+
+const db1 = Database.getInstance();
+const db2 = Database.getInstance();
+console.log("Same object?", db1 === db2); // true
+```
+
+### 📌 Yaad rakho
+| ✅ Kab use karein | ⚠️ Dikkatein |
+|---|---|
+| DB connection pool, Logger, Config, Cache | Ye basically **global variable** hai fancy kapdon mein |
+| Jab sach mein ek hi shared resource chahiye | Code tightly coupled ho jata hai |
+| | Testing mein mock karna mushkil |
+
+💡 **JS tip:** `export const db = new Database()` bhi singleton jaisa kaam karta hai, kyunki module ek hi baar load hota hai.
+
+🎤 **Interview:** *"Singleton ensures a class has only one instance and provides a global access point to it."*
+
+---
+
+## 2️⃣ Factory Pattern (Creational)
+
+📁 File: `01-creational/factory.ts`
+
+### Ek line mein
+Object banane ka kaam ek alag jagah (**factory**) ko de do. Tum bas bolo **KYA** chahiye, **KAISE** banega ye factory jaane.
+
+### Real life 🍽️
+Restaurant mein waiter ko bolte ho "ek Paneer Tikka". Khud kitchen mein jaake nahi banate. **Kitchen = Factory**.
+
+### Problem ❌
+```ts
+// Ye if-else har us file mein copy hoga jahan notification bhejna hai
+if (type === "email") new EmailNotification();
+else if (type === "sms") new SMSNotification();
+```
+WhatsApp add karna hai? **10 files** mein if-else badlo. 😩
+
+---
+
+### (a) Simple Factory
+
+#### Flow diagram
+```
+   orderPlaced("sms")
+          │
+          ▼
+ NotificationFactory.create("sms")
+          │
+          ▼
+   ┌─────────────┐
+   │   switch    │
+   └─────────────┘
+     │     │     │
+  "email" "sms" "whatsapp"
+     │     │     │
+     ▼     ▼     ▼
+  Email   SMS   WhatsApp
+          │
+          ▼
+  return Notification   ← client ko sirf INTERFACE dikhta hai,
+          │                concrete class ka naam nahi pata
+          ▼
+  notification.send(...)
+```
+
+#### Structure
+```
+              «interface»
+             Notification
+            + send(to, msg)
+                  ▲
+       ┌──────────┼──────────────┐
+       │          │              │
+ EmailNotif.  SMSNotif.   WhatsAppNotif.
+
+
+ NotificationFactory
+ + create(channel) ──── banata hai ────► Notification
+```
+
+#### Code
+```ts
+interface Notification {
+  send(to: string, message: string): void;
+}
+
+class EmailNotification implements Notification {
+  send(to: string, message: string): void {
+    console.log(`📧 Email to ${to}: ${message}`);
+  }
+}
+// SMSNotification, WhatsAppNotification bhi same tarah
+
+type Channel = "email" | "sms" | "whatsapp";
+
+class NotificationFactory {
+  static create(channel: Channel): Notification {
+    switch (channel) {
+      case "email":    return new EmailNotification();
+      case "sms":      return new SMSNotification();
+      case "whatsapp": return new WhatsAppNotification();
+      default:
+        throw new Error(`Unknown channel: ${channel}`);  // safety net
+    }
+  }
+}
+
+function orderPlaced(channel: Channel): void {
+  const notification = NotificationFactory.create(channel);
+  notification.send("rahul", "order placed");
+}
+```
+
+💡 `default: throw` acchi habit hai: agar data bahar se (API) aaye aur galat ho, toh crash saaf message ke saath hoga.
+
+---
+
+### (b) Factory METHOD (GoF wala official version)
+
+#### Kahani 🚚🚢
+Courier company ka process **hamesha same** hai:
+```
+1. Parcel pack karo
+2. Gaadi lo aur deliver karo     ← sirf YE step badalta hai (Truck / Ship / Plane)
+3. Bill banao
+```
+Process **parent** mein ek baar likho, aur "kaunsi gaadi" wali jagah **khaali (abstract)** chhod do.
+**Child classes wo blank bharti hain.** Wo blank wala method hi **Factory Method** hai.
+
+> Form jaisa socho: poora form chhapa hua hai, sirf ek blank hai `Gaadi: ______`
+
+#### Structure
+```
+          «abstract»
+          Logistics
+  ┌──────────────────────────────┐
+  │ planDelivery(item)           │ ← common process (sab ke liye same)
+  │ # createVehicle(): Vehicle   │ ← BLANK (abstract) = Factory Method
+  └──────────────────────────────┘
+                 ▲
+       ┌─────────┼──────────┐
+       │         │          │
+ RoadLogistics SeaLogistics AirLogistics
+ createVehicle createVehicle createVehicle
+  → Truck       → Ship       → Plane
+```
+
+#### Flow diagram: `new RoadLogistics().planDelivery("iPhone")`
+```
+ new RoadLogistics().planDelivery("iPhone")
+          │
+          │  RoadLogistics mein planDelivery nahi hai
+          ▼  → parent (Logistics) ka chalega
+ ┌───────────────────────────────────┐
+ │ Logistics.planDelivery()          │
+ │                                   │
+ │  1. "Parcel pack kiya 📦"         │
+ │                                   │
+ │  2. this.createVehicle() ─────────┼──► this = RoadLogistics object,
+ │         │                         │    toh RoadLogistics wala chala
+ │         │ ◄───── new Truck() ─────┼─── wahan se Truck wapas aaya
+ │         │                         │
+ │     truck.deliver("iPhone")       │
+ │                                   │
+ │  3. "Bill generate kiya 🧾"       │
+ └───────────────────────────────────┘
+
+ 🎯 Parent ko pata hi nahi Truck hai ya Ship. Wo bas "koi Vehicle do" bolta hai.
+```
+
+#### Code
+```ts
+interface Vehicle {
+  deliver(item: string): void;
+}
+
+class Truck implements Vehicle {
+  deliver(item: string): void {
+    console.log(`2. 🚚 Truck se road pe "${item}" deliver ho raha hai`);
+  }
+}
+
+class Ship implements Vehicle {
+  deliver(item: string): void {
+    console.log(`2. 🚢 Ship se samundar ke raaste "${item}" ja raha hai`);
+  }
+}
+
+abstract class Logistics {
+  protected abstract createVehicle(): Vehicle;   // 👈 FACTORY METHOD (blank)
+
+  planDelivery(item: string): void {             // common process
+    console.log("1. Parcel pack kiya 📦");
+    const vehicle = this.createVehicle();
+    vehicle.deliver(item);
+    console.log("3. Bill generate kiya 🧾\n");
+  }
+}
+
+class RoadLogistics extends Logistics {
+  protected createVehicle(): Vehicle { return new Truck(); }
+}
+
+class SeaLogistics extends Logistics {
+  protected createVehicle(): Vehicle { return new Ship(); }
+}
+
+new RoadLogistics().planDelivery("iPhone");
+new SeaLogistics().planDelivery("Car");
+```
+
+#### Faayda: Open/Closed Principle
+Air delivery add karni hai? Sirf **naya code ADD** karo (`Plane` + `AirLogistics`). Purane code mein **ek line bhi touch nahi**.
+
+> **Open/Closed Principle:** Code extension ke liye **open**, modification ke liye **closed**.
+
+---
+
+### Simple Factory vs Factory Method
+| | Simple Factory | Factory Method |
+|---|---|---|
+| Kaise | Ek class mein `switch` | Parent mein blank, child bharti hai |
+| Naya type add | `switch` **edit** karna padega | Nayi child class **add** karo |
+| Kab | Simple cases (sabse common) | Common process ho, sirf object alag ho |
+
+### 📌 Yaad rakho
+- ✅ **Kab:** Runtime pe decide ho ki kaunsa object banega (Email/SMS, UPI/Card, JSON/CSV parser)
+- ⚠️ **Kab nahi:** Ek hi class hai aur badalne wali nahi, toh seedha `new` karo
+
+🎤 **Interview:** *"Factory Method defines an interface for creating an object but lets subclasses decide which class to instantiate."*
+
+---
+
+## 3️⃣ Builder Pattern (Creational)
+
+📁 File: `01-creational/builder.ts`
+
+### Ek line mein
+Jab object mein **bahut saare optional parts** hon, toh use **step-by-step** banao, ek hi baar mein nahi.
+
+### Real life 🍕
+Domino's pe order: size → crust → cheese? → toppings → extra sauce? → **"Order karo"** (`build()`)
+
+### Problem ❌: Telescoping Constructor
+```ts
+new Pizza("large", "thin", true, ["paneer"], false, true, null, "spicy");
+//                          ^^^^              ^^^^^  ^^^^
+//                     kaunsa true kis cheez ke liye?? 😵
+```
+- Padh ke samajh nahi aata kaunsa argument kya hai
+- Optional cheezon ke liye bhi `false` / `null` bharna padta hai
+- Order galti se badal diya toh bhi error nahi, bas galat pizza
+
+### Flow diagram
+```
+ new PizzaBuilder("large")          → builder { size: large, baaki defaults }
+        │
+        ▼ .setCrust("cheese burst")  → builder (return this)
+        │
+        ▼ .addCheese()               → builder (return this)
+        │
+        ▼ .makeVeg()                 → builder (andar se 3x addTopping)
+        │
+        ▼ .build()
+        │
+        ▼
+ ┌────────────────────────────┐
+ │ VALIDATION                 │
+ │ • toppings > 5 ?   → ❌     │
+ │ • thin + extraSauce? → ❌   │
+ └────────────────────────────┘
+        │ sab theek
+        ▼
+   new Pizza(this)  → 🍕 final object
+```
+
+### Structure
+```
+  PizzaBuilder                              Pizza
+ ┌──────────────────────────┐           ┌──────────────────┐
+ │ size        (required)   │           │ size             │
+ │ crust = "normal"         │  build()  │ crust            │
+ │ cheese = false           │ ────────► │ cheese           │
+ │ toppings = []            │           │ toppings (COPY!) │
+ │ extraSauce = false       │           │ extraSauce       │
+ ├──────────────────────────┤           ├──────────────────┤
+ │ setCrust()      → this   │           │ describe()       │
+ │ addCheese()     → this   │           └──────────────────┘
+ │ addTopping()    → this   │
+ │ addExtraSauce() → this   │
+ │ makeVeg()       → this   │  ← shortcut (addTopping reuse)
+ │ makeNonVeg()    → this   │  ← shortcut
+ │ build()         → Pizza  │  ← validation yahan
+ └──────────────────────────┘
+```
+
+### Code (final, fixed version)
+```ts
+class Pizza {
+  size: string;
+  crust: string;
+  cheese: boolean;
+  toppings: string[];
+  extraSauce: boolean;
+
+  constructor(builder: PizzaBuilder) {
+    this.size = builder.size;
+    this.crust = builder.crust;
+    this.cheese = builder.cheese;
+    this.toppings = [...builder.toppings];   // 👈 COPY, share nahi (bug fix)
+    this.extraSauce = builder.extraSauce;
+  }
+
+  describe(): void { /* print karo */ }
+}
+
+class PizzaBuilder {
+  size: string;                 // required
+  crust: string = "normal";     // optional + defaults
+  cheese: boolean = false;
+  toppings: string[] = [];
+  extraSauce: boolean = false;
+
+  constructor(size: string) {   // ZAROORI cheez constructor mein
+    this.size = size;
+  }
+
+  setCrust(crust: string): this { this.crust = crust; return this; }
+  addCheese(): this             { this.cheese = true; return this; }
+  addTopping(t: string): this   { this.toppings.push(t); return this; }
+  addExtraSauce(): this         { this.extraSauce = true; return this; }
+
+  // Shortcut: flag nahi, seedha toppings daalo (addTopping REUSE kiya)
+  makeVeg(): this {
+    return this.addTopping("paneer").addTopping("onion").addTopping("capsicum");
+  }
+  makeNonVeg(): this {
+    return this.addTopping("chicken").addTopping("pepperoni");
+  }
+
+  build(): Pizza {
+    if (this.toppings.length > 5) {
+      throw new Error("Bhai 5 se zyada toppings nahi milenge 😅");
+    }
+    if (this.crust === "thin" && this.extraSauce) {
+      throw new Error("Thin crust pe extra sauce nahi, pizza geela ho jayega 🫠");
+    }
+    return new Pizza(this);
+  }
+}
+
+// Use
+const pizza = new PizzaBuilder("large")
+  .setCrust("cheese burst")
+  .addCheese()
+  .makeVeg()
+  .build();
+```
+
+### 🔑 Method Chaining / Fluent Interface
+Har method `return this` karta hai, isliye agla method usi object pe chain ho jata hai.
+
+### Real duniya mein Builder
+```ts
+res.status(404).json({ error: "Not found" });               // Express
+db.select("*").from("users").where("age", ">", 18);         // Knex / query builders
+z.string().min(3).max(20).email();                          // Zod
+```
+
+### Factory vs Builder (interview favourite)
+| Factory | Builder |
+|---|---|
+| **KAUNSA** object banana hai | **KAISE** banana hai (step by step) |
+| Ek call mein object ready | Kai steps, phir `build()` |
+| Email ya SMS? | Pizza mein kya-kya daalna hai? |
+
+### 📌 Yaad rakho
+- ✅ **Kab:** 4-5+ fields, zyada tar optional; banane se pehle validation chahiye
+- ⚠️ **Kab nahi:** 2-3 simple fields, toh options object kaafi hai: `new Pizza({ size: "large", cheese: true })`
+
+### 🐞 Meri galtiyan (homework se seekha)
+1. **Shortcut methods mein flag mat rakho.** `makeVeg = true` set kiya par kahin use nahi hua, toh pizza mein kuch nahi badla. Shortcut ko **asli kaam** karna chahiye (toppings daalna), aur existing method (`addTopping`) **reuse** karna chahiye. Faayda: 5-toppings wala rule shortcut pe bhi apne aap lagta hai.
+2. **Field aur method ka same naam nahi ho sakta.** Isliye `makeVeggie` naam rakhna pada tha. Flag hataya toh clash bhi khatam.
+3. **Shortcut aur manual dono mat lagao.** Pehle se paneer/onion/capsicum add kiye aur phir `.makeVeg()` bhi lagaya toh har topping do baar aayegi.
+
+🎤 **Interview:** *"Builder separates the construction of a complex object from its representation, letting you build it step by step."*
+
+---
+
+## 4️⃣ Prototype Pattern (Creational)
+
+📁 File: `01-creational/prototype.ts`
+
+### Ek line mein
+Naya object **zero se mat banao**, ek existing object ki **copy (clone)** banao aur sirf jo badalna hai wo badlo.
+
+### Real life 💌
+Shaadi ke invitation cards. Design, colour, events sab **ek baar** banta hai. Phir har guest ke liye template ki **photocopy** lo aur sirf naam badlo.
+
+### Problem ❌
+```ts
+new InvitationCard("Sharma Uncle", { color: "maroon-gold", ... }, ["Haldi", ...]);
+new InvitationCard("Priya",        { color: "maroon-gold", ... }, ["Haldi", ...]);
+// 200 guests... har baar sab kuch dobara 😩
+```
+- Saari details baar-baar likhni padti hain
+- Object banana **mehnga** ho (DB / API / file), toh har baar wo cost
+- Bahar se copy karoge toh **private fields** tak pahunch nahi milti
+
+### Solution ✅
+Object ke **andar** hi `clone()` method do. Object khud jaanta hai ki apni copy kaise banani hai.
+
+### Flow diagram
+```
+            template (original)
+       ┌──────────────────────────┐
+       │ guestName: "Guest"       │
+       │ theme:  {maroon-gold}    │
+       │ events: [Haldi, Mehendi, │
+       │          Shaadi]         │
+       │ venue:  {Hotel, NY}      │
+       └──────────────────────────┘
+                 │ .clone()
+       ┌─────────┴──────────┐
+       ▼                    ▼
+     card1                card2
+  name: Sharma Uncle     name: Priya
+  (sab apni copy)        events + Reception
+                         venue.city = Kolkata
+
+  ✅ card2 mein kuch bhi badlo → template aur card1 SAFE
+```
+
+### Code (final, fixed version)
+```ts
+interface Prototype<T> {
+  clone(): T;
+}
+
+class InvitationCard implements Prototype<InvitationCard> {
+  guestName: string;
+  theme: { color: string; font: string };
+  events: string[];
+  venue: { name: string; city: string };
+
+  constructor(
+    guestName: string,
+    theme: { color: string; font: string },
+    events: string[],
+    venue: { name: string; city: string },
+  ) {
+    this.guestName = guestName;
+    this.theme = { ...theme };     // 👈 DEFENSIVE COPY: bahar se aaya, apni copy rakho
+    this.events = [...events];
+    this.venue = { ...venue };
+  }
+
+  clone(): InvitationCard {
+    return new InvitationCard(
+      this.guestName,
+      { ...this.theme },   // 👈 har array/object field ki nayi copy
+      [...this.events],
+      { ...this.venue },
+    );
+  }
+
+  show(): void { /* print karo */ }
+}
+
+const template = new InvitationCard(
+  "Guest",
+  { color: "maroon-gold", font: "Devanagari" },
+  ["Haldi", "Mehendi", "Shaadi"],
+  { name: "Hotel", city: "New York" },
+);
+
+const card2 = template.clone();
+card2.guestName = "Priya";
+card2.events.push("Reception");  // MUTATE
+card2.venue.city = "Kolkata";    // MUTATE → template phir bhi New York ✅
+```
+
+### 🔥 Shallow vs Deep Clone (sabse important)
+```
+ SHALLOW clone ❌                        DEEP clone ✅
+ (sirf upar ki copy)                     (andar ke array/object ki bhi copy)
+
+ template.events ──┐                     template.events ──► [Haldi, Shaadi]
+                   ├──► [Haldi,
+ card2.events ─────┘     Shaadi,         card2.events ─────► [Haldi, Shaadi, Reception]
+                         Reception] 😱
+```
+| | Shallow | Deep |
+|---|---|---|
+| `string`, `number`, `boolean` | copy ✅ | copy ✅ |
+| Andar ke array / object | **share** ⚠️ | **nayi copy** ✅ |
+
+⚠️ `{ ...obj }` aur `[...arr]` sirf **ek level** deep hain. Array ke andar objects ho (`[{...}, {...}]`), toh andar wale phir bhi share honge.
+
+### 💡 `structuredClone()` ka trap
+```ts
+const sc = structuredClone(template);
+sc instanceof InvitationCard;   // false 😱
+sc.show();                      // ❌ crash: methods kho gaye
+```
+Poora deep copy karta hai, par class object **plain object** ban jaata hai. Class objects ke liye apna `clone()` likho. Plain data ke liye `structuredClone` theek hai.
+
+### Bonus: Prototype Registry 🗂️
+```ts
+class CardRegistry {
+  private templates: Map<string, InvitationCard> = new Map();
+
+  register(key: string, card: InvitationCard): void {
+    this.templates.set(key, card);
+  }
+
+  create(key: string): InvitationCard {
+    const t = this.templates.get(key);
+    if (!t) throw new Error(`Template "${key}" nahi mila`);
+    return t.clone();   // original kabhi bahar nahi jaata, sirf copy
+  }
+}
+```
+```
+ registry.create("birthday")
+        │
+        ▼
+ ┌──────────────────────────┐
+ │ Map                      │
+ │  "shaadi"   → template1  │
+ │  "birthday" → template2 ─┼──► .clone() ──► nayi copy 🎂
+ └──────────────────────────┘
+```
+Canva / Google Docs ka **"Use this template"** button = yahi idea.
+
+### 📌 Yaad rakho
+- ✅ **Kab:** Object banana mehnga ho; bahut saare lagbhag same objects chahiye (templates, game enemies); class jaane bina copy chahiye
+- ⚠️ **Dikkat:** Deep copy sahi se karni padti hai, nested objects mein galti aasan hai
+
+### 🐞 Meri galtiyan (homework se seekha)
+1. **Aadha defensive copy:** `events` ki copy constructor mein ki thi, par `theme` ki nahi. Bahar `myTheme.color = "neon-green"` kiya toh card ka colour bhi badal gaya. **Rule:** defensive copy **har** array/object field pe karo. Aadha safe sabse khatarnak hai, kyunki lagta hai sab safe hai.
+2. **Galat test:** `card2.venue = {...}` (reassign) se deep copy test nahi hoti, kyunki reassign se shallow clone bhi pass ho jaata hai. Test hamesha **mutate** karke karo: `card2.venue.city = "Kolkata"`. (Detail neeche "Reference vs Copy" mein.)
+3. **Same values se test:** Test mein wahi values daali jo pehle se thi ("Hotel", "New York"), toh kuch badla ya nahi, dikhta hi nahi. Test mein **alag value** daalo.
+4. **Naming:** parameter `guestname`, field `guestName`. Dono ka naam same rakho.
+
+🎤 **Interview:** *"Prototype creates new objects by cloning an existing instance instead of building from scratch."*
+
+---
+
+## 5️⃣ Abstract Factory Pattern (Creational)
+
+📁 File: `01-creational/abstract-factory.ts`
+
+### Ek line mein
+**Ek poori family** ke related objects banane wali factory, taaki saare objects **aapas mein match** karein.
+
+### Real life 🛋️
+Furniture showroom ka "Modern set": sofa, chair, table **teeno modern**. Modern sofa ke saath royal wooden chair nahi milti.
+Developer wala: 🌗 **Light / Dark theme.** Dark button ke saath white input dikh gaya toh UI toot jaata hai.
+
+### Problem ❌
+```ts
+const button = theme === "dark" ? new DarkButton() : new LightButton();
+const input  = theme === "dark" ? new DarkInput()  : new LightInput();
+// har component, har screen pe ye check 😩
+```
+- Har jagah theme ka `if`
+- Galti se `DarkButton` + `LightInput` → **mismatch UI**, aur koi error bhi nahi
+- Nayi theme = har file badlo
+
+### Solution ✅: 4 parts
+1. **Product interfaces:** `Button`, `Input`
+2. **Concrete products:** `LightButton`, `DarkButton`, `LightInput`, `DarkInput`
+3. **Abstract factory interface:** `UIFactory` → `createButton()` + `createInput()`
+4. **Concrete factories:** `LightThemeFactory`, `DarkThemeFactory`, har ek sirf **apni family** banati hai
+
+### Structure
+```
+                     «interface» UIFactory
+                    + createButton(): Button
+                    + createInput():  Input
+                              ▲
+                ┌─────────────┴─────────────┐
+                │                           │
+        LightThemeFactory            DarkThemeFactory
+                │                           │
+        ┌───────┴───────┐           ┌───────┴───────┐
+        ▼               ▼           ▼               ▼
+   LightButton     LightInput   DarkButton      DarkInput
+   └──── ☀️ Light family ───┘   └──── 🌙 Dark family ────┘
+```
+
+### Flow diagram
+```
+ user setting: "dark"
+        │
+        ▼
+ getFactory("dark") ──► new DarkThemeFactory()    ← theme ka `if` SIRF yahan
+        │
+        ▼
+ renderLoginForm(factory)          ← isko theme ka naam bhi nahi pata
+        │
+        ├── factory.createInput()  ──► DarkInput   ──► ⬛ |________|
+        │
+        └── factory.createButton() ──► DarkButton  ──► ⬛ [ Login ]
+
+ ✅ Ek factory = ek family → mismatch IMPOSSIBLE
+```
+
+### Code
+```ts
+// 1️⃣ Product interfaces
+interface Button { render(): void; }
+interface Input  { render(): void; }
+
+// 2️⃣ Concrete products
+class LightButton implements Button {
+  render(): void { console.log("  ⬜ [ Login ]  (white bg, black text)"); }
+}
+class LightInput implements Input {
+  render(): void { console.log("  ⬜ |________| (white box, grey border)"); }
+}
+class DarkButton implements Button {
+  render(): void { console.log("  ⬛ [ Login ]  (black bg, white text)"); }
+}
+class DarkInput implements Input {
+  render(): void { console.log("  ⬛ |________| (dark box, white border)"); }
+}
+
+// 3️⃣ Abstract Factory
+interface UIFactory {
+  createButton(): Button;
+  createInput(): Input;
+}
+
+// 4️⃣ Concrete factories
+class LightThemeFactory implements UIFactory {
+  createButton(): Button { return new LightButton(); }
+  createInput(): Input   { return new LightInput(); }
+}
+class DarkThemeFactory implements UIFactory {
+  createButton(): Button { return new DarkButton(); }
+  createInput(): Input   { return new DarkInput(); }
+}
+
+// Client: koi `if` nahi
+function renderLoginForm(factory: UIFactory): void {
+  factory.createInput().render();
+  factory.createButton().render();
+}
+
+// Factory + Abstract Factory saath mein
+function getFactory(theme: "light" | "dark"): UIFactory {
+  return theme === "dark" ? new DarkThemeFactory() : new LightThemeFactory();
+}
+
+renderLoginForm(getFactory("dark"));
+```
+
+### Naya cheez add karna
+| Kya add karna hai | Kitna kaam |
+|---|---|
+| **Nayi family** (Blue theme) | Easy ✅: `BlueButton`, `BlueInput`, `BlueThemeFactory`. Client mein zero change |
+| **Naya product** (Checkbox) | Mehnga ⚠️: `UIFactory` mein `createCheckbox()` → **har factory** badlo. TypeScript laal line dikha ke yaad dilayega |
+
+### Factory Method vs Abstract Factory
+| Factory Method | Abstract Factory |
+|---|---|
+| **Ek** product (`createVehicle()`) | **Poori family** (`createButton()` + `createInput()`) |
+| Inheritance: child blank bharti hai | Composition: factory object pass karte ho |
+| Truck **ya** Ship | Dark set **ya** Light set |
+
+**Trick:** Abstract Factory = kai Factory Methods ka **ek set**, jo matching cheezein banate hain.
+
+### Real duniya mein
+- UI themes / design systems (Light / Dark / High-contrast)
+- Cross-platform: `WindowsFactory` vs `MacFactory`
+- Databases: `PostgresFactory` (Connection + QueryBuilder) vs `MySQLFactory`
+
+### 📌 Yaad rakho
+- ✅ **Kab:** Objects **families/sets** mein aate hon aur mix nahi hone chahiye
+- ⚠️ **Dikkat:** Bahut classes; family mein naya product add karna mehnga
+- ⚠️ **Kab nahi:** Ek hi type ka product, toh simple Factory kaafi
+
+### ✅ Checkbox challenge (naya product add kiya)
+Naya product add karne ke liye **4 jagah** kaam karna pada:
+```
+ 1. interface Checkbox                 ← naya product interface
+ 2. LightCheckbox + DarkCheckbox       ← HAR family ke liye ek class
+ 3. UIFactory mein createCheckbox()    ← contract badla
+ 4. LightThemeFactory + DarkThemeFactory mein createCheckbox()
+                                       ← HAR factory badli (TS laal line dikhata hai jab tak na karo)
+```
+```ts
+interface UIFactory {
+  createButton(): Button;
+  createInput(): Input;
+  createCheckbox(): Checkbox;   // 👈 naya product: ab HAR factory ko banana padega
+}
+```
+Output:
+```
+☀️ Light theme:                          🌙 Dark theme:
+  ⬜ |________|                             ⬛ |________|
+  ☑️  Remember me                           ✅ Remember me
+  ⬜ [ Login ]                              ⬛ [ Login ]
+```
+👉 Yahi Abstract Factory ki dikkat hai: **naya product = har factory badlo.** 2 themes mein theek hai, 10 themes ho toh 10 jagah.
+
+🎤 **Interview:** *"Abstract Factory provides an interface for creating families of related objects without specifying their concrete classes."*
+
+---
+
+## 🏁 Creational Summary
+
+| Pattern | Sawal | Real life | Key trick |
+|---|---|---|---|
+| **Singleton** | Sirf **ek** object | Prime Minister | `private constructor` + `getInstance()` |
+| **Factory Method** | **Kaunsa** object? (child decide kare) | Courier: Truck/Ship | `abstract createX()` |
+| **Abstract Factory** | Matching **set** chahiye | Furniture set / Dark theme | `createA()` + `createB()` ek factory mein |
+| **Builder** | **Kaise** banaun, bahut parts | Domino's order | `return this` + `build()` |
+| **Prototype** | **Copy** se banao | Invitation card photocopy | `clone()` with deep copy |
+
+```
+ Mujhe object chahiye...
+        │
+        ├── sirf EK, poore app mein?           → Singleton
+        ├── KAUNSA banega, runtime pe decide?  → Factory
+        ├── matching SET/family?               → Abstract Factory
+        ├── bahut optional PARTS, step by step? → Builder
+        └── existing ki COPY?                  → Prototype
+```
+
+### 🧠 Self-test (bina upar dekhe jawab do)
+
+1. Logger class ka poore app mein ek hi object chahiye. **Kaunsa pattern?**
+2. User "UPI" ya "Card" choose karta hai, uske hisaab se payment object banana hai. **Kaunsa pattern?**
+3. HTTP request: URL zaroori, par headers, body, timeout, retries sab optional. **Kaunsa pattern?**
+4. Game mein 100 same zombies, aur har zombie banane mein 3D model file load hoti hai (mehnga). **Kaunsa pattern?**
+5. App Windows aur Mac dono pe: Windows pe Windows wale button + menu + scrollbar, Mac pe Mac wale. **Kaunsa pattern?**
+6. **Bonus:** Clone ke baad test ke liye `card.venue = {...}` kyun galat hai?
+
+<details>
+<summary>👀 Jawab dekhne ke liye click karo</summary>
+
+1. **Singleton:** ek hi shared object
+2. **Factory:** runtime pe decide hota hai kaunsa object banega
+3. **Builder:** bahut saare optional parts, step by step
+4. **Prototype:** ek zombie mehnge tareeke se banao, baaki 99 uske clone
+5. **Abstract Factory:** matching family (button + menu + scrollbar) chahiye, mix nahi honi chahiye
+6. Ye **reassign** hai, naya object de diya. Isse shallow clone bhi pass ho jaata hai. Test **mutate** karke karo: `card.venue.city = "Kolkata"`
+
+</details>
+
+---
+
+## 🔹 Concept: `this` kya hai?
+
+### `this` = "main khud" 🙋
+Teacher bole "apna naam likho": Rahul likhega **Rahul**, Priya likhegi **Priya**.
+Instruction ek hi hai, par "apna" ka matlab badalta hai. **`this` = "apna"**
+
+### Rule: dot ke LEFT wala object = `this`
+```
+   rahul.introduce()
+     ↑
+    this  →  this.name = "Rahul"
+
+   priya.introduce()
+     ↑
+    this  →  this.name = "Priya"
+```
+
+### `this.name = name` ka matlab
+```
+   this.name    =    name
+      ↑               ↑
+  object ka       bahar se aaya
+  apna field      parameter
+```
+"**Mere (object ke)** `name` mein wo value daalo jo bahar se aayi."
+`this.` hata do toh parameter khud ko assign ho jayega, object ka field khaali rahega.
+
+### `return this` = chaining
+```
+ rahul.addMarks(5)        → marks = 15, return rahul
+      .addMarks(20)       → marks = 35, return rahul
+```
+Bina `return this` ke method `undefined` return karega, toh `undefined.addMarks()` ❌ **crash**.
+
+### Summary
+| Jahan dikhe | Matlab |
+|---|---|
+| `this.name` | **Is object ka** `name` field |
+| `this.name = name` | Bahar ki value object ke field mein save karo |
+| `return this` | Wahi object wapas do, taaki chaining ho |
+| `): this` (type) | "Ye method khud ko hi return karega" |
+
+---
+
+## 🔹 Concept: Reference vs Copy
+
+### Bug 🐛
+```ts
+const b = new PizzaBuilder("medium").addTopping("paneer");
+const p1 = b.build();           // p1: sirf paneer
+b.addTopping("mushroom");
+const p2 = b.build();
+p1.describe();                  // 😱 paneer, mushroom  ← p1 kaise badla?!
+```
+
+### Kyun hua?
+`this.toppings = builder.toppings` ne array **copy nahi kiya**, sirf **address (reference)** copy kiya:
+```
+ ❌ SHARE (reference)                   ✅ COPY ([...arr])
+
+ builder.toppings ──┐                   builder.toppings ──► ["paneer","mushroom"]
+                    ├──► ["paneer",
+ p1.toppings ───────┘     "mushroom"]   p1.toppings ───────► ["paneer"]
+                                                             (apni alag copy)
+```
+> Google Doc ka **link share** karne jaisa: koi bhi edit kare, sabko dikhega.
+
+### Fix
+```ts
+this.toppings = [...builder.toppings];   // spread → naya array
+```
+
+### Rule 📌
+| Type | Assign karne pe |
+|---|---|
+| `string`, `number`, `boolean` | **Copy** hota hai ✅ |
+| `array`, `object` | Sirf **reference share** hota hai ⚠️ |
+
+Jab bhi object mein array/object store karo, socho: **"Copy chahiye ya share?"**
+
+### Reassign vs Mutate 🔑
+```ts
+card.venue = { ... };          // REASSIGN: naya object de diya
+card.venue.city = "Kolkata";   // MUTATE:   usi object ke andar badla
+```
+```
+ REASSIGN                               MUTATE
+ card2.venue ──► {naya object}          template.venue ──┐
+ template.venue ──► {purana} (safe)                      ├──► {city: "Kolkata"} 😱
+                                        card2.venue ─────┘   (agar shallow copy thi)
+```
+> Google Doc: **reassign** = apna link hata ke naya doc khola (purane pe asar nahi). **Mutate** = usi doc mein edit kiya (sabko dikhega).
+
+Shallow clone ke saath test karke dekha:
+```
+SHALLOW + reassign → template city: New York   (koi leak nahi, test FAKE pass)
+SHALLOW + mutate   → template city: Kolkata    (leak pakda gaya ✅)
+```
+**Rule:** Copy/clone test karna ho toh hamesha **mutate** karo (`.push()`, `.city = ...`), aur **alag value** daalo.
+
+### Defensive Copy 🛡️
+Constructor mein jo array/object **bahar se** aaye, uski apni copy rakho:
+```ts
+constructor(theme: Theme, events: string[]) {
+  this.theme = { ...theme };    // bahar wala badle toh mujhe fark nahi
+  this.events = [...events];
+}
+```
+Bina iske: `myTheme.color = "neon-green"` bahar kiya → card ka colour bhi badal gaya 😱
+
+---
+
+## 🔹 Node + TypeScript tips
+
+- `node file.ts` sirf types **hatata** hai, types **check nahi karta**.
+  Matlab `new Database()` (private constructor) Node chupchaap chala dega. Error sirf **VS Code ki laal line** mein dikhega, toh laal lines ignore mat karo.
+- Node direct mein ye **nahi chalta**:
+  - `enum` ❌ → union type use karo: `type Channel = "email" | "sms"`
+  - `constructor(private x: number)` ❌ → field alag se declare karo, phir `this.x = x`
+
+---
+
+## 📋 Quick Revision Table
+
+| Pattern | Family | Ek line | Real life | Key trick |
+|---|---|---|---|---|
+| **Singleton** | Creational | Sirf ek object | Prime Minister | `private constructor` + `static getInstance()` |
+| **Simple Factory** | Creational | Object banana factory ko do | Restaurant kitchen | `switch` ek hi jagah |
+| **Factory Method** | Creational | Child decide kare kaunsa object | Courier: Truck/Ship | `abstract createX()` parent mein |
+| **Builder** | Creational | Step-by-step complex object | Domino's order | `return this` + `build()` mein validation |
+| **Prototype** | Creational | Copy se naya object | Invitation card photocopy | `clone()` + deep copy (spread) |
+| **Abstract Factory** | Creational | Matching family of objects | Furniture set / Dark theme | Interface with `createA()` + `createB()` |
+
+---
+
+## ⏭️ Next: Strategy Pattern (Behavioral)
