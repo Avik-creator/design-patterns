@@ -16,11 +16,12 @@
 7. Strategy (Behavioral)
 8. Adapter (Structural)
 9. Decorator (Structural)
-10. Concept: `this` kya hai?
-11. Concept: Reference vs Copy (shallow/deep, reassign/mutate, defensive copy)
-12. Concept: `throw` vs `console.log`
-13. Node + TypeScript tips
-14. Quick revision table
+10. Facade (Structural)
+11. Concept: `this` kya hai?
+12. Concept: Reference vs Copy (shallow/deep, reassign/mutate, defensive copy)
+13. Concept: `throw` vs `console.log`
+14. Node + TypeScript tips
+15. Quick revision table
 
 ---
 
@@ -44,7 +45,7 @@ Ye ready-made code nahi hai, ek **soch ka tareeka (template)** hai.
         │                      │                      │
    • Singleton ✅         • Adapter ✅           • Strategy ✅
    • Factory ✅           • Decorator ✅         • Observer
-   • Builder ✅           • Facade               • Command
+   • Builder ✅           • Facade ✅            • Command
    • Prototype ✅         • Proxy                • State
    • Abstract Factory ✅  • Composite            • Chain of Responsibility
 ```
@@ -1407,6 +1408,145 @@ WhatsApp.send()
 
 ---
 
+## 9️⃣ Facade Pattern (Structural)
+
+📁 `03-structural/facade.ts`
+
+### Ek line mein
+Complex system ke aage **ek simple darwaza**: client ek method call kare, andar ki 4-5 classes ko sahi order mein Facade chalaye.
+
+### Real life 🍔
+Swiggy ka **"Place Order"** button: peeche restaurant check, payment, khana, delivery partner, notification... tumhe bas ek button dikhta hai.
+Hotel ka **receptionist**: housekeeping / kitchen / laundry ko alag phone nahi karte, ek jagah bolte ho.
+
+### Problem ❌
+```ts
+// App mein, Website mein, Alexa mein... har jagah yahi 10 lines copy 😩
+if (!restaurant.checkAvailability(item)) throw ...;
+const txn = payment.charge(amount);
+restaurant.prepareFood(item);
+const partner = delivery.assignPartner();
+notification.send(`...`);
+```
+- Client ko **4 classes** + unka **sahi order** pata hona chahiye
+- Copy-paste; naya step aaya toh 3 jagah change
+
+### Solution ✅
+```
+1. Subsystems → asli kaam karne wali classes   (Restaurant, Payment, Delivery, Notification)
+2. Facade     → sabko jaanta hai, sahi order mein call karta hai   (OrderFacade)
+3. Client     → sirf Facade se baat karta hai
+```
+
+### Structure
+```
+   Client (App / Website / Alexa)
+           │  placeOrder("Paneer", 250)    ← bas ek call
+           ▼
+   ┌──────────────── OrderFacade ────────────────┐
+   ▼              ▼              ▼               ▼
+ Restaurant    Payment       Delivery      Notification
+ (check,       (charge,      (assign)      (send)
+  prepare)      refund)
+```
+
+### Flow: `placeOrder("Biryani", 300)` vs `placeOrder("Paneer", 250)`
+```
+ placeOrder
+    │
+    ├─► restaurant.checkAvailability()
+    │      ├── false (Biryani) → throw ❌  payment kabhi hua hi nahi ✅
+    │      └── true  (Paneer)
+    ├─► payment.charge()          → "TXN1"
+    ├─► restaurant.prepareFood()
+    ├─► delivery.assignPartner()  → "Ramesh"
+    └─► notification.send("Order confirmed (TXN1), Ramesh aa raha hai")
+```
+
+### Code
+```ts
+class OrderFacade {
+  private restaurant: RestaurantService;
+  private payment: PaymentService;
+  private delivery: DeliveryService;
+  private notification: NotificationService;
+
+  constructor() {
+    this.restaurant = new RestaurantService();
+    this.payment = new PaymentService();
+    this.delivery = new DeliveryService();
+    this.notification = new NotificationService();
+  }
+
+  placeOrder(item: string, amount: number): void {
+    if (!this.restaurant.checkAvailability(item)) {     // guard: paisa mat kaato
+      throw new Error(`"${item}" abhi available nahi hai`);
+    }
+    const txnId = this.payment.charge(amount);
+    this.restaurant.prepareFood(item);
+    const partner = this.delivery.assignPartner();
+    this.notification.send(`Order confirmed (${txnId}), ${partner} aa raha hai 🚀`);
+  }
+
+  cancelOrder(txnId: string): void {                    // homework: sirf 2 subsystems chahiye
+    this.payment.refund(txnId);
+    this.notification.send("Order cancel hua, refund 3-5 din mein 💰");
+  }
+}
+
+const swiggy = new OrderFacade();      // client: ek class, ek method
+swiggy.placeOrder("Paneer Butter Masala", 250);
+swiggy.cancelOrder("TXN1");
+```
+
+### Homework: Movie Night 🎬
+```ts
+class MovieNightFacade {
+  // private lights, projector, sound, popcorn ... constructor mein new
+  startMovie(movie: string): void {
+    this.popcorn.pop();
+    this.lights.dim();
+    this.sound.setVolume(20);
+    this.projector.start(movie);
+  }
+  endMovie(): void {
+    this.projector.stop();   // ULTA order: jo last mein shuru, wo pehle band
+    this.sound.off();
+    this.lights.on();
+  }
+}
+```
+> Order yaad rakhna **client ka kaam nahi, Facade ka hai.** Lights pehle on kar di toh movie ka end dikhega hi nahi 😄
+
+### Adapter vs Decorator vs Facade
+| Pattern | Kitni classes wrap | Interface | Kaam |
+|---|---|---|---|
+| **Adapter** | 1 | **badalta** hai | Fit karana |
+| **Decorator** | 1 | **wahi** rehta hai | Feature jodna |
+| **Facade** | **bahut saari** | **naya, simple** | Complexity **chhupana** |
+
+> Facade mein `interface` / `implements` zaroori nahi. Bas **ek class jo baaki classes ko sahi order mein call kare.** Sabse simple pattern.
+
+### ⚠️ Darwaza, taala nahi
+Facade aam case easy banata hai, subsystems ko **block nahi** karta. Advanced client ko sirf `PaymentService` chahiye toh seedha use kar sakta hai.
+
+### Real duniya mein
+- `jQuery`: `$("#id").hide()` ke peeche browser ke alag-alag DOM APIs
+- `axios` / `fetch` wrappers: headers + token + retry + JSON parse ek `api.get()` mein
+- Video converter libraries: codec, audio, bitrate sab ek `convert(file, "mp4")` mein
+- Tumhara apna `services/orderService.ts`, jo controllers ke liye 5 repositories ko jodta hai
+
+### 📌 Yaad rakho
+- ✅ **Kab:** Ek kaam ke liye 3+ classes fixed order mein; wahi sequence kai jagah copy; complex library ke upar simple API
+- ⚠️ **Kab nahi:** Sirf 1-2 calls. Aur Facade ko **God class** mat banne do (50 kaam wala). Bada ho jaaye toh chhote facades mein todo.
+
+### 🐞 Meri galtiyan (homework se seekha)
+1. **Homework file mein tha hi nahi.** "Done" bola, par `facade.ts` line 80 pe khatam tha: na `cancelOrder`, na `MovieNightFacade`. **Rule:** "done" bolne se pehle file **save** karo (VS Code tab pe ⚪ dot) aur khud ek baar `node file.ts` chala ke output dekho.
+
+🎤 **Interview:** *"Facade provides a simplified, unified interface to a set of interfaces in a subsystem, making the subsystem easier to use."*
+
+---
+
 ## 🔹 Concept: `this` kya hai?
 
 ### `this` = "main khud" 🙋
@@ -1603,10 +1743,11 @@ try {
 | **Strategy** | Behavioral | Kaam ke tareeke runtime pe swap | Google Maps: Car/Bike/Walk | Context + interface + `setStrategy()` |
 | **Adapter** | Structural | Mismatched interface ko fit karana | Travel plug adapter | `implements Target` + `private adaptee` + translate |
 | **Decorator** | Structural | Layer pe layer feature jodo, interface same | Coffee + Milk + Sugar | Same interface + `protected inner` + `inner.method()` + extra |
+| **Facade** | Structural | Complex system ke aage ek simple darwaza | Swiggy "Place Order" / receptionist | Ek class, andar saare subsystems, sahi order mein call |
 
 ---
 
-## ⏭️ Next: Facade
+## ⏭️ Next: Proxy
 
-Structural: Adapter ✅ → Decorator ✅ → **Facade** → Proxy → Composite → (Bridge, Flyweight brief)
+Structural: Adapter ✅ → Decorator ✅ → Facade ✅ → **Proxy** → Composite → (Bridge, Flyweight brief)
 Phir baaki Behavioral: Observer → Command → State → Chain of Responsibility

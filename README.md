@@ -38,7 +38,8 @@ DesignPatterns/
 │   └── strategy.ts               ← Checkout: payment + discount strategies
 └── 03-structural/
     ├── adapter.ts                ← GlobalPay / QuickPay / FancyLogger adapters
-    └── decorator.ts              ← Coffee add-ons + Email/SMS/WhatsApp notifier
+    ├── decorator.ts              ← Coffee add-ons + Email/SMS/WhatsApp notifier
+    └── facade.ts                 ← Swiggy order/cancel + Movie night
 ```
 
 ---
@@ -71,7 +72,7 @@ DesignPatterns/
 |---|---|---|
 | 11 | Adapter | ✅ |
 | 12 | Decorator | ✅ |
-| 13 | Facade | 🔜 |
+| 13 | Facade | ✅ |
 | 14 | Proxy | 🔜 |
 | 15 | Composite | 🔜 |
 
@@ -103,3 +104,4 @@ DesignPatterns/
 - **Composition vs `extends`:** adapter mein `private adaptee` rakho, taaki bahar sirf Target ka interface dikhe
 - **`protected`:** class + child class access kar sake, bahar se nahi (decorator ka `this.coffee`)
 - **Wrapping order:** decorator mein sabse andar wali layer sabse pehle chalti hai
+- **Start/stop ulta order:** jo last mein shuru hua, wo pehle band (Facade yaad rakhe, client nahi)
