@@ -34,8 +34,10 @@ DesignPatterns/
 │   ├── builder.ts                ← Domino's style pizza builder
 │   ├── prototype.ts              ← Shaadi invitation card clone
 │   └── abstract-factory.ts       ← Light / Dark theme UI family
-└── 02-behavioral/
-    └── strategy.ts               ← Checkout: payment + discount strategies
+├── 02-behavioral/
+│   └── strategy.ts               ← Checkout: payment + discount strategies
+└── 03-structural/
+    └── adapter.ts                ← GlobalPay / QuickPay / FancyLogger adapters
 ```
 
 ---
@@ -66,7 +68,7 @@ DesignPatterns/
 
 | # | Pattern | Status |
 |---|---|---|
-| 11 | Adapter | 🔜 |
+| 11 | Adapter | ✅ |
 | 12 | Decorator | 🔜 |
 | 13 | Facade | 🔜 |
 | 14 | Proxy | 🔜 |
@@ -97,3 +99,4 @@ DesignPatterns/
 - **`throw` vs `console.log`:** fail hone pe `throw` karo, taaki caller ruk jaaye (warna "Order confirmed" bina payment ke 😅)
 - **Guard clause:** galat case pehle check karke `throw`, phir `else` ki zaroorat nahi
 - **Class ya function strategy:** state yaad rakhni ho toh class, warna simple function kaafi
+- **Composition vs `extends`:** adapter mein `private adaptee` rakho, taaki bahar sirf Target ka interface dikhe

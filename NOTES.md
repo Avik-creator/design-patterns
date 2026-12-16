@@ -14,11 +14,12 @@
 5. Abstract Factory
 6. 🏁 Creational summary
 7. Strategy (Behavioral)
-8. Concept: `this` kya hai?
-9. Concept: Reference vs Copy (shallow/deep, reassign/mutate, defensive copy)
-10. Concept: `throw` vs `console.log`
-11. Node + TypeScript tips
-12. Quick revision table
+8. Adapter (Structural)
+9. Concept: `this` kya hai?
+10. Concept: Reference vs Copy (shallow/deep, reassign/mutate, defensive copy)
+11. Concept: `throw` vs `console.log`
+12. Node + TypeScript tips
+13. Quick revision table
 
 ---
 
@@ -40,7 +41,7 @@ Ye ready-made code nahi hai, ek **soch ka tareeka (template)** hai.
  "Object kaise          "Objects kaise         "Objects aapas mein
    banta hai?"           jude hain?"           kaise baat karte hain?"
         │                      │                      │
-   • Singleton ✅         • Adapter              • Strategy ✅
+   • Singleton ✅         • Adapter ✅           • Strategy ✅
    • Factory ✅           • Decorator            • Observer
    • Builder ✅           • Facade               • Command
    • Prototype ✅         • Proxy                • State
@@ -1078,6 +1079,176 @@ Saath mein: `checkout.setStrategy(PaymentFactory.create("upi"))`
 
 ---
 
+# 🔌 STRUCTURAL PATTERNS
+> "Objects kaise **jude** hain?" Classes/objects ko jod ke badi structure kaise banayein, bina purana code tode.
+
+---
+
+## 7️⃣ Adapter Pattern (Structural)
+
+📁 `03-structural/adapter.ts`
+
+### Ek line mein
+Do cheezein jinka **shape match nahi karta**, unke beech ek **translator** class, taaki client ka code bina badle kaam kare.
+
+### Real life 🔌
+US ka laptop charger India ke socket mein nahi lagta. Charger nahi badalte, socket nahi todte, beech mein **travel adapter** laga dete hain.
+
+### Problem ❌
+Hamara app `PaymentProcessor.pay(₹)` samajhta hai. Naya vendor GlobalPay aaya, jiski SDK **alag bolti** hai:
+```
+ Hamara app chahta hai:    pay(1200)                    → void, fail pe throw
+ GlobalPay SDK deti hai:   makeTransaction({ amountInPaise: 120000, currency: "INR" }) → boolean
+```
+SDK hum change nahi kar sakte (third-party), aur `placeOrder` mein `if (vendor === "globalpay")` daalna Open/Closed tod dega.
+
+### Solution ✅: 4 roles
+```
+1. Target   → jo interface client samajhta hai          (PaymentProcessor)
+2. Adaptee  → jiska shape alag hai, change nahi kar sakte (GlobalPaySDK)
+3. Adapter  → implements Target, andar Adaptee rakhta hai (GlobalPayAdapter)
+4. Client   → sirf Target se baat karta hai              (placeOrder)
+```
+
+### Structure
+```
+  placeOrder(processor)                 «interface» PaymentProcessor
+        │                                      pay(₹)
+        │ sirf Target jaanta hai                 ▲
+        └──────────────────────────────────────┤ implements
+                                   ┌───────────┴─────────────┐
+                              UpiProcessor           GlobalPayAdapter
+                           (already fit hai)     - private sdk ──────────► GlobalPaySDK
+                                                   pay(₹) { translate }      makeTransaction({paise})
+```
+
+### Flow diagram: `placeOrder(new GlobalPayAdapter(sdk), 1200)`
+```
+ placeOrder
+    │  processor.pay(1200)
+    ▼
+ GlobalPayAdapter.pay(1200)
+    │  Translation 1: ₹1200 → { amountInPaise: 120000, currency: "INR" }
+    ▼
+ GlobalPaySDK.makeTransaction(...)
+    │  return true / false
+    ▼
+ Adapter: Translation 2: false → throw Error
+    │
+    ▼
+ placeOrder: "✅ Order confirmed"  (ya try/catch mein "❌ ... decline kar diya")
+```
+
+### Code
+```ts
+interface PaymentProcessor {                    // 1️⃣ Target
+  pay(amountInRupees: number): void;
+}
+
+class GlobalPaySDK {                            // 2️⃣ Adaptee (change nahi kar sakte)
+  makeTransaction(details: { amountInPaise: number; currency: string }): boolean {
+    if (details.amountInPaise > 10000000) return false;
+    console.log(`🌍 GlobalPay: ${details.amountInPaise} paise processed`);
+    return true;
+  }
+}
+
+class GlobalPayAdapter implements PaymentProcessor {   // 3️⃣ Adapter
+  private sdk: GlobalPaySDK;                    // 👈 composition, extends nahi
+  constructor(sdk: GlobalPaySDK) { this.sdk = sdk; }
+
+  pay(amountInRupees: number): void {
+    const ok = this.sdk.makeTransaction({ amountInPaise: amountInRupees * 100, currency: "INR" });
+    if (!ok) throw new Error(`GlobalPay ne ₹${amountInRupees} decline kar diya`);
+  }
+}
+
+function placeOrder(processor: PaymentProcessor, amount: number): void {   // 4️⃣ Client
+  console.log(`🛒 Order: ₹${amount}`);
+  processor.pay(amount);
+  console.log("✅ Order confirmed\n");
+}
+
+placeOrder(new GlobalPayAdapter(new GlobalPaySDK()), 1200);
+```
+
+### 🧮 Adapter kya-kya translate karta hai
+| Cheez | Example |
+|---|---|
+| **Units** | ₹ → paise (`× 100`) |
+| **Argument ka shape** | `pay(1200)` → `makeTransaction({ amountInPaise, currency })` |
+| **Type** | `number` → `string` (`toFixed(2)`) |
+| **Method ka naam / count** | `info()` + `error()` → ek hi `write({ level })` |
+| **Error style** | `false` / `{ status: "FAILED" }` → `throw` |
+
+### Homework: teen adapters, ek client
+```
+                         ┌── GlobalPayAdapter ──► GlobalPaySDK   (paise, boolean)
+ placeOrder ── pay(₹) ───┤
+                         └── QuickPayAdapter  ──► QuickPay       ("1499.50", {status})
+
+ processOrder ── info()/error() ──► FancyLoggerAdapter ──► FancyLogger.write({level, msg, time})
+```
+```ts
+class FancyLoggerAdapter implements Logger {    // Target = Logger
+  private fancy: FancyLogger;                   // Adaptee = FancyLogger
+  constructor(fancy: FancyLogger) { this.fancy = fancy; }
+
+  info(msg: string): void {
+    this.fancy.write({ level: "INFO", msg, time: new Date().toLocaleTimeString() });
+  }
+  error(msg: string): void {
+    this.fancy.write({ level: "ERROR", msg, time: new Date().toLocaleTimeString() });
+  }
+}
+
+class QuickPayAdapter implements PaymentProcessor {
+  private quickPay: QuickPay;
+  constructor(quickPay: QuickPay) { this.quickPay = quickPay; }
+
+  pay(amountInRupees: number): void {
+    const result = this.quickPay.send(amountInRupees.toFixed(2));   // 1499.5 → "1499.50"
+    if (result.status === "FAILED") {
+      throw new Error(`QuickPay ne ₹${amountInRupees} reject kar diya`);
+    }
+  }
+}
+```
+👉 Teen naye vendors jude, **`placeOrder` / `processOrder` mein ek line nahi badli.** Yahi Adapter ka poora fayda hai.
+
+### Composition, `extends` nahi (kyun?)
+- `extends GlobalPaySDK` karte toh SDK ke **saare** methods bahar leak ho jaate, aur ek hi parent ho sakta hai.
+- `private sdk` rakhne se bahar sirf **Target ka interface** dikhta hai, aur SDK badle toh sirf adapter badlega.
+
+### Adapter vs Strategy (code same dikhta hai!)
+| Adapter | Strategy |
+|---|---|
+| Structural: **shape match** karana | Behavioral: **kaam ka tareeka** swap karna |
+| "Ye cheez **fit nahi** ho rahi" | "Ye kaam **kai tareeke** se ho sakta hai" |
+| Baad mein lagta hai (third-party/legacy aane pe) | Shuru se design hota hai |
+
+> Dono mein interface + implements hai. Farak **intent** ka hai, code ka nahi.
+
+### Real duniya mein
+- Payment gateways (Razorpay / Stripe / PayPal) ko ek interface ke peeche rakhna
+- Logging libraries (winston / pino) ko apne `Logger` interface pe fit karna
+- Purana XML API → naya JSON app
+- Node mein `util.promisify()`: callback-style function ko Promise-style banata hai (ek adapter hi hai!)
+
+### 📌 Yaad rakho
+- ✅ **Kab:** Third-party / legacy code ka shape tumhare interface se match nahi karta, aur use change nahi kar sakte
+- ⚠️ **Kab nahi:** Code tumhara apna hai aur change kar sakte ho, toh seedha interface follow karwa do. Adapter extra layer hai.
+- **Formula:** `class XAdapter implements Target { private adaptee: Adaptee }`
+
+### 🐞 Meri galtiyan (homework se seekha)
+1. **Adapter ne Target ko hi wrap kar liya.** `class LoggerAdapter implements Logger { private logger: Logger }` likha. Ye US plug ko US plug mein lagana hai: koi translation nahi hua. **Rule:** `implements` mein **Target**, `private` field mein **Adaptee**. Dono same type ke hain toh wo adapter nahi hai.
+2. **Adaptee class hi nahi banayi.** `FancyLogger` (jise adapt karna tha) file mein tha hi nahi.
+3. **Function banaya par call nahi kiya.** `processOrder` likha par kabhi chalaya nahi, isliye output mein ek bhi log line nahi aayi. Likhne ke baad **chala ke output dekho**.
+
+🎤 **Interview:** *"Adapter converts the interface of a class into another interface that clients expect, letting classes with incompatible interfaces work together."*
+
+---
+
 ## 🔹 Concept: `this` kya hai?
 
 ### `this` = "main khud" 🙋
@@ -1272,10 +1443,11 @@ try {
 | **Prototype** | Creational | Copy se naya object | Invitation card photocopy | `clone()` + deep copy (spread) |
 | **Abstract Factory** | Creational | Matching family of objects | Furniture set / Dark theme | Interface with `createA()` + `createB()` |
 | **Strategy** | Behavioral | Kaam ke tareeke runtime pe swap | Google Maps: Car/Bike/Walk | Context + interface + `setStrategy()` |
+| **Adapter** | Structural | Mismatched interface ko fit karana | Travel plug adapter | `implements Target` + `private adaptee` + translate |
 
 ---
 
-## ⏭️ Next: Structural Patterns, starting with Adapter
+## ⏭️ Next: Decorator
 
-Order: Adapter → Decorator → Facade → Proxy → Composite → (Bridge, Flyweight brief)
+Structural: Adapter ✅ → **Decorator** → Facade → Proxy → Composite → (Bridge, Flyweight brief)
 Phir baaki Behavioral: Observer → Command → State → Chain of Responsibility
