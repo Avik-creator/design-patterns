@@ -37,7 +37,8 @@ DesignPatterns/
 ├── 02-behavioral/
 │   └── strategy.ts               ← Checkout: payment + discount strategies
 └── 03-structural/
-    └── adapter.ts                ← GlobalPay / QuickPay / FancyLogger adapters
+    ├── adapter.ts                ← GlobalPay / QuickPay / FancyLogger adapters
+    └── decorator.ts              ← Coffee add-ons + Email/SMS/WhatsApp notifier
 ```
 
 ---
@@ -69,7 +70,7 @@ DesignPatterns/
 | # | Pattern | Status |
 |---|---|---|
 | 11 | Adapter | ✅ |
-| 12 | Decorator | 🔜 |
+| 12 | Decorator | ✅ |
 | 13 | Facade | 🔜 |
 | 14 | Proxy | 🔜 |
 | 15 | Composite | 🔜 |
@@ -100,3 +101,5 @@ DesignPatterns/
 - **Guard clause:** galat case pehle check karke `throw`, phir `else` ki zaroorat nahi
 - **Class ya function strategy:** state yaad rakhni ho toh class, warna simple function kaafi
 - **Composition vs `extends`:** adapter mein `private adaptee` rakho, taaki bahar sirf Target ka interface dikhe
+- **`protected`:** class + child class access kar sake, bahar se nahi (decorator ka `this.coffee`)
+- **Wrapping order:** decorator mein sabse andar wali layer sabse pehle chalti hai

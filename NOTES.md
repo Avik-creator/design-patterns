@@ -15,11 +15,12 @@
 6. 🏁 Creational summary
 7. Strategy (Behavioral)
 8. Adapter (Structural)
-9. Concept: `this` kya hai?
-10. Concept: Reference vs Copy (shallow/deep, reassign/mutate, defensive copy)
-11. Concept: `throw` vs `console.log`
-12. Node + TypeScript tips
-13. Quick revision table
+9. Decorator (Structural)
+10. Concept: `this` kya hai?
+11. Concept: Reference vs Copy (shallow/deep, reassign/mutate, defensive copy)
+12. Concept: `throw` vs `console.log`
+13. Node + TypeScript tips
+14. Quick revision table
 
 ---
 
@@ -42,7 +43,7 @@ Ye ready-made code nahi hai, ek **soch ka tareeka (template)** hai.
    banta hai?"           jude hain?"           kaise baat karte hain?"
         │                      │                      │
    • Singleton ✅         • Adapter ✅           • Strategy ✅
-   • Factory ✅           • Decorator            • Observer
+   • Factory ✅           • Decorator ✅         • Observer
    • Builder ✅           • Facade               • Command
    • Prototype ✅         • Proxy                • State
    • Abstract Factory ✅  • Composite            • Chain of Responsibility
@@ -1249,6 +1250,163 @@ class QuickPayAdapter implements PaymentProcessor {
 
 ---
 
+## 8️⃣ Decorator Pattern (Structural)
+
+📁 `03-structural/decorator.ts`
+
+### Ek line mein
+Ek object ke upar **layer pe layer** naye features lapet-te jao, original class ko chhede bina. Interface **wahi** rehta hai.
+
+### Real life ☕
+CCD pe "Coffee" bolo, phir "milk daal do", phir "sugar bhi", phir "cream bhi". Har add-on coffee ke **upar ek layer** hai jo apna daam jodti hai. Pyaaz 🧅 ki layers jaisa.
+
+### Problem ❌: Class explosion
+```ts
+class CoffeeWithMilk {}
+class CoffeeWithMilkAndSugar {}
+class CoffeeWithMilkAndSugarAndCream {}
+// 3 add-ons = 8 classes, 5 add-ons = 32 😱, double milk = ek aur class 🤦
+```
+Inheritance se combinations **compile time** pe fix ho jaate hain. Hume **runtime** pe mix-and-match chahiye.
+
+### Solution ✅: 3 parts
+```
+1. Component           → common interface              (Coffee: cost(), description())
+2. Concrete Component  → asli base object              (SimpleCoffee)
+3. Decorator           → SAME interface implement kare, (Milk, Sugar, Cream, Caramel)
+                         andar ek Component rakhe,
+                         uska kaam karwaye + apna jode
+```
+
+### Structure
+```
+              «interface» Coffee
+              cost() / description()
+                 ▲              ▲
+      implements │              │ implements
+         SimpleCoffee     «abstract» CoffeeDecorator
+          (₹100)           # coffee: Coffee  ◄─── 👈 andar bhi ek Coffee!
+                                   ▲
+                    ┌──────────┬───┴──────┬──────────┐
+                  Milk       Sugar      Cream     Caramel
+                  (+30)      (+10)      (+50)      (+40)
+```
+Decorator **khud Coffee hai** + **andar Coffee rakhta hai**, isliye decorator ke andar decorator jaa sakta hai.
+
+### Flow: `new Sugar(new Milk(new SimpleCoffee())).cost()`
+```
+ ┌─────────── Sugar ───────────┐
+ │  ┌──────── Milk ─────────┐  │
+ │  │  ┌─ SimpleCoffee ─┐   │  │        Sugar.cost()
+ │  │  │      100       │   │  │          └─► Milk.cost()
+ │  │  └────────────────┘   │  │                └─► SimpleCoffee.cost() = 100
+ │  │        +30            │  │                ◄── 100 + 30 = 130
+ │  └───────────────────────┘  │          ◄── 130 + 10 = 140 ✅
+ │           +10               │
+ └─────────────────────────────┘
+```
+Call **andar tak jaati hai**, jawab **bahar aate-aate** badhta hai.
+
+### Code
+```ts
+interface Coffee {                               // 1️⃣ Component
+  cost(): number;
+  description(): string;
+}
+
+class SimpleCoffee implements Coffee {           // 2️⃣ Concrete Component
+  cost(): number { return 100; }
+  description(): string { return "Coffee"; }
+}
+
+abstract class CoffeeDecorator implements Coffee {   // 3️⃣ Base Decorator
+  protected coffee: Coffee;                      // 👈 jise wrap kar rahe hain
+  constructor(coffee: Coffee) { this.coffee = coffee; }
+  abstract cost(): number;
+  abstract description(): string;
+}
+
+class Milk extends CoffeeDecorator {             // 4️⃣ Concrete Decorator
+  cost(): number { return this.coffee.cost() + 30; }              // andar ka + mera
+  description(): string { return this.coffee.description() + " + Milk"; }
+}
+// Sugar (+10), Cream (+50), Caramel (+40) bilkul same tareeke se
+
+printBill(new Cream(new Sugar(new Milk(new SimpleCoffee()))));  // Coffee + Milk + Sugar + Cream = ₹190
+printBill(new Milk(new Milk(new SimpleCoffee())));              // double milk, koi nayi class nahi!
+
+let order: Coffee = new SimpleCoffee();          // runtime pe step by step
+order = new Milk(order);
+order = new Cream(order);                        // Coffee + Milk + Cream = ₹180
+```
+
+### Homework: Notifier (GoF classic)
+```ts
+abstract class NotifierDecorator implements Notifier {
+  protected notifier: Notifier;
+  constructor(notifier: Notifier) { this.notifier = notifier; }
+  abstract send(msg: string): void;
+}
+
+class SmsDecorator extends NotifierDecorator {
+  send(msg: string): void {
+    this.notifier.send(msg);           // 1. pehle andar wala
+    console.log(`📱 SMS: ${msg}`);     // 2. phir mera extra
+  }
+}
+
+// User settings se runtime pe layers lagao
+let notifier: Notifier = new EmailNotifier();
+if (userPrefs.sms) notifier = new SmsDecorator(notifier);
+if (userPrefs.whatsapp) notifier = new WhatsAppDecorator(notifier);
+notifier.send("Delivered ✅");         // 📧 Email + 💬 WhatsApp
+```
+```
+WhatsApp.send()
+  └─► Sms.send()
+        └─► Email.send()  → 📧
+        ◄── 📱
+  ◄── 💬
+```
+> Coffee mein value **return** hoke badhti hai. Notifier mein kuch return nahi, bas **kaam ki chain** chalti hai. Dono Decorator hain.
+
+### 🔑 `protected` keyword
+| | Class ke andar | Child class (`extends`) | Bahar se |
+|---|---|---|---|
+| `private` | ✅ | ❌ | ❌ |
+| `protected` | ✅ | ✅ | ❌ |
+| `public` (default) | ✅ | ✅ | ✅ |
+
+`Milk` ko parent ka `this.coffee` chahiye, isliye `protected`.
+
+### Adapter vs Decorator (dono wrap karte hain!)
+| Adapter | Decorator |
+|---|---|
+| Interface **badalta** hai (`pay` → `makeTransaction`) | Interface **wahi** rehta hai (`Coffee` → `Coffee`) |
+| Kaam: **fit** karana | Kaam: **feature jodna** |
+| Ek layer | Layer pe layer stack |
+
+> Adapter mein `Logger` ne `Logger` wrap kiya tha, wo galti thi. **Decorator mein yahi sahi hai**, bas wrap karke kuch **extra** jodna hota hai.
+
+### Real duniya mein
+- Express/Koa **middleware**: logging → auth → compression, request pe layers
+- Node streams: `fs.createReadStream()` ko `zlib.createGzip()` mein pipe karna
+- `fetch` ke upar retry / caching / logging wrapper
+- TypeScript/NestJS ke `@Decorator` (naam same, idea similar: function ke upar extra behaviour)
+
+### 📌 Yaad rakho
+- ✅ **Kab:** Optional features jo mix-and-match hon (add-ons, logging, caching, retry, notification channels), runtime pe decide karna ho, ya original class change nahi kar sakte
+- ⚠️ **Kab nahi:** Sirf 1-2 fixed features, toh class mein hi daal do. Bahut layers = debugging mushkil.
+- **Formula:** `class X extends BaseDecorator { method() { this.inner.method(); + apna kaam } }`
+- **Order matter karta hai:** sabse **andar** wali layer sabse **pehle** chalti hai.
+
+### 🐞 Meri galtiyan (homework se seekha)
+1. **Wrapping ka order ulta.** Chahiye tha `Coffee + Caramel + Milk + Milk`, likha `new Caramel(new Milk(new Milk(...)))`, toh aaya `Coffee + Milk + Milk + Caramel`. Daam same tha, par Notifier jaisi cheez mein yahi decide karta hai pehle SMS jayega ya WhatsApp. **Rule:** jo pehle chahiye, wo **sabse andar** (coffee ke paas) likho: `new Milk(new Milk(new Caramel(new SimpleCoffee())))`.
+
+🎤 **Interview:** *"Decorator attaches additional responsibilities to an object dynamically, providing a flexible alternative to subclassing for extending functionality."*
+
+---
+
 ## 🔹 Concept: `this` kya hai?
 
 ### `this` = "main khud" 🙋
@@ -1444,10 +1602,11 @@ try {
 | **Abstract Factory** | Creational | Matching family of objects | Furniture set / Dark theme | Interface with `createA()` + `createB()` |
 | **Strategy** | Behavioral | Kaam ke tareeke runtime pe swap | Google Maps: Car/Bike/Walk | Context + interface + `setStrategy()` |
 | **Adapter** | Structural | Mismatched interface ko fit karana | Travel plug adapter | `implements Target` + `private adaptee` + translate |
+| **Decorator** | Structural | Layer pe layer feature jodo, interface same | Coffee + Milk + Sugar | Same interface + `protected inner` + `inner.method()` + extra |
 
 ---
 
-## ⏭️ Next: Decorator
+## ⏭️ Next: Facade
 
-Structural: Adapter ✅ → **Decorator** → Facade → Proxy → Composite → (Bridge, Flyweight brief)
+Structural: Adapter ✅ → Decorator ✅ → **Facade** → Proxy → Composite → (Bridge, Flyweight brief)
 Phir baaki Behavioral: Observer → Command → State → Chain of Responsibility
