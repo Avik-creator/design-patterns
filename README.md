@@ -39,7 +39,8 @@ DesignPatterns/
 └── 03-structural/
     ├── adapter.ts                ← GlobalPay / QuickPay / FancyLogger adapters
     ├── decorator.ts              ← Coffee add-ons + Email/SMS/WhatsApp notifier
-    └── facade.ts                 ← Swiggy order/cancel + Movie night
+    ├── facade.ts                 ← Swiggy order/cancel + Movie night
+    └── proxy.ts                  ← Video cache / premium guard / lazy image
 ```
 
 ---
@@ -73,7 +74,7 @@ DesignPatterns/
 | 11 | Adapter | ✅ |
 | 12 | Decorator | ✅ |
 | 13 | Facade | ✅ |
-| 14 | Proxy | 🔜 |
+| 14 | Proxy | ✅ |
 | 15 | Composite | 🔜 |
 
 ---
@@ -105,3 +106,6 @@ DesignPatterns/
 - **`protected`:** class + child class access kar sake, bahar se nahi (decorator ka `this.coffee`)
 - **Wrapping order:** decorator mein sabse andar wali layer sabse pehle chalti hai
 - **Start/stop ulta order:** jo last mein shuru hua, wo pehle band (Facade yaad rakhe, client nahi)
+- **`Map`:** key → value cache (`get` / `set` / `has`)
+- **Lazy field:** `Type | null`, pehli zaroorat pe banao
+- **Proxy stack order = security:** permission wala proxy sabse bahar, warna shared cache se bypass 🚨

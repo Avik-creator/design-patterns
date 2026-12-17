@@ -17,11 +17,12 @@
 8. Adapter (Structural)
 9. Decorator (Structural)
 10. Facade (Structural)
-11. Concept: `this` kya hai?
-12. Concept: Reference vs Copy (shallow/deep, reassign/mutate, defensive copy)
-13. Concept: `throw` vs `console.log`
-14. Node + TypeScript tips
-15. Quick revision table
+11. Proxy (Structural)
+12. Concept: `this` kya hai?
+13. Concept: Reference vs Copy (shallow/deep, reassign/mutate, defensive copy)
+14. Concept: `throw` vs `console.log`
+15. Node + TypeScript tips
+16. Quick revision table
 
 ---
 
@@ -46,7 +47,7 @@ Ye ready-made code nahi hai, ek **soch ka tareeka (template)** hai.
    • Singleton ✅         • Adapter ✅           • Strategy ✅
    • Factory ✅           • Decorator ✅         • Observer
    • Builder ✅           • Facade ✅            • Command
-   • Prototype ✅         • Proxy                • State
+   • Prototype ✅         • Proxy ✅             • State
    • Abstract Factory ✅  • Composite            • Chain of Responsibility
 ```
 
@@ -1547,6 +1548,149 @@ Facade aam case easy banata hai, subsystems ko **block nahi** karta. Advanced cl
 
 ---
 
+## 🔟 Proxy Pattern (Structural)
+
+📁 `03-structural/proxy.ts`
+
+### Ek line mein
+Asli object ke aage ek **chowkidaar (stand-in)**: interface **bilkul same**, par wo **control karta hai** ki call asli tak kab, kaise, aur jaaye bhi ya nahi.
+
+### Real life 💳
+**Debit card** = bank account ka proxy. Dukaan ke liye dono paisa dete hain, par card beech mein PIN + limit check karta hai, phir bank tak jaata hai.
+**Security guard**: CEO se milna hai? Pehle guard appointment check karega.
+
+### 3 types
+| Type | Chowkidaar kya karta hai | Example (file mein) |
+|---|---|---|
+| **Caching** ⚡ | "Pehle mangaya tha? Server mat jao" | `CachedVideoProxy` |
+| **Protection** 🔒 | "Permission nahi? Andar nahi jaane dunga" | `PremiumProxy` |
+| **Virtual** 💤 | "Abhi zaroorat nahi, jab chahiye tab banaunga" | `LazyImageProxy` |
+
+### Problem ❌
+`YouTubeService.getVideo()` slow hai (har baar download 🐢), third-party hai (change nahi kar sakte), aur free user premium video na dekhe. Har client mein `if (cache)` / `if (premium)` likhna = copy-paste 😩
+
+### Solution ✅
+```
+1. Subject      → common interface                    (VideoService: getVideo())
+2. Real Subject → asli, slow/mehenga object            (YouTubeService)
+3. Proxy        → SAME interface, andar Real rakhta,   (CachedVideoProxy, PremiumProxy)
+                  DECIDE karta hai aage bhejun ya nahi
+4. Client       → sirf interface jaanta hai, proxy ka pata bhi nahi  (watch)
+```
+
+### Structure
+```
+   watch(service)                «interface» VideoService
+         │                            getVideo(id)
+         └──────────────────────────────┤ implements
+                         ┌──────────────┴──────────────┐
+                  YouTubeService              CachedVideoProxy
+                  (asli, slow 🐢)  ◄────────── - real: VideoService
+                                               - cache: Map
+```
+
+### Flow: caching proxy
+```
+ CachedVideoProxy.getVideo("cat-video")
+    │
+    ├── cache mein hai? ── ✅ → wahi return ⚡   (YouTubeService ko pata bhi nahi chala)
+    └── ❌ → real.getVideo() 🐢 → cache.set() → return
+```
+Result: 4 baar dekha, server call sirf **2** 🎯
+
+### Code
+```ts
+class CachedVideoProxy implements VideoService {
+  private real: VideoService;
+  private cache: Map<string, string>;
+  constructor(real: VideoService) { this.real = real; this.cache = new Map(); }
+
+  getVideo(id: string): string {
+    const cached = this.cache.get(id);
+    if (cached !== undefined) return cached;      // 👈 asli tak call GAYI HI NAHI
+    const video = this.real.getVideo(id);
+    this.cache.set(id, video);
+    return video;
+  }
+}
+
+class PremiumProxy implements VideoService {
+  // private real, private user ...
+  getVideo(id: string): string {
+    if (id.startsWith("premium-") && !this.user.isPremium) {    // guard clause
+      throw new Error(`${this.user.name}, "${id}" ke liye Premium chahiye 🔒`);
+    }
+    return this.real.getVideo(id);
+  }
+}
+
+class LazyImageProxy implements Image {             // homework: virtual proxy
+  private file: string;
+  private real: HighResImage | null;               // shuru mein null
+  constructor(file: string) { this.file = file; this.real = null; }   // load NAHI
+
+  display(): void {
+    if (this.real === null) this.real = new HighResImage(this.file); // pehli baar load
+    this.real.display();                                              // baad mein reuse
+  }
+}
+```
+> Gallery mein 3 photos, load sirf 1 hui (jo dekhi). Instagram feed bhi aise hi.
+
+### 🧅 Proxy stack + order = SECURITY
+```ts
+new PremiumProxy(new CachedVideoProxy(new YouTubeService()), user)
+```
+```
+ Priya: Premium ✅ → Cache (miss → server #1, phir hit ⚡) → YouTube
+ Rahul: Premium ❌ throw → STOP  (cache aur server tak pahuncha hi nahi)
+```
+⚠️ **Ulta lagaya** (Cache bahar, Premium andar) + cache shared:
+```
+ Priya dekhti hai → cache mein aa gaya
+ Rahul maangta hai → cache seedha de deta hai → Premium check tak call hi nahi 🚨
+```
+**Rule:** permission wala proxy hamesha **sabse bahar**.
+
+### 🔑 `Map`
+```ts
+const cache = new Map<string, string>();
+cache.set("k", "v");  cache.get("k");  // "v"
+cache.get("x");       // undefined
+cache.has("k");  cache.size;  cache.delete("k");
+```
+
+### 🔑 `Type | null` (lazy field)
+`private real: HighResImage | null`: "abhi nahi hai, baad mein aayega". Use se pehle hamesha `if (this.real === null)` check.
+
+### Proxy vs Decorator (code SAME, intent alag)
+| Decorator | Proxy |
+|---|---|
+| **Kaam jodta** hai (milk + sugar) | **Access control** karta hai |
+| Andar wale ko **hamesha** call karta hai | Andar wale ko **shayad call hi na kare** (cache / denied / lazy) |
+| Client khud lapet-ta hai: `new Milk(coffee)` | Client ko aksar pata bhi nahi |
+
+### Teeno wrappers
+```
+ Adapter    →  interface BADLO                ("plug fit karao")
+ Decorator  →  interface SAME + kaam JODO     ("milk daalo")
+ Proxy      →  interface SAME + access CONTROL ("guard check karo")
+```
+
+### Real duniya mein
+- **CDN / browser cache** (Cloudflare = caching proxy), **Nginx reverse proxy**
+- `<img loading="lazy">`, ORM lazy loading (`user.posts` tabhi DB se)
+- JavaScript ka built-in `new Proxy(obj, handler)`: Vue 3 reactivity isi pe chalti hai
+
+### 📌 Yaad rakho
+- ✅ **Kab:** Asli object slow/mehenga (cache), access control (permission), heavy object late banana (lazy), logging/rate limit, aur asli class change nahi kar sakte
+- ⚠️ **Kab nahi:** Asli object sasta aur fast hai. Aur cache **stale** ho sakta hai: real apps mein expiry (TTL) rakho.
+- **Stack karo toh guard sabse bahar.**
+
+🎤 **Interview:** *"Proxy provides a surrogate or placeholder for another object to control access to it: for caching, access control, or lazy initialization."*
+
+---
+
 ## 🔹 Concept: `this` kya hai?
 
 ### `this` = "main khud" 🙋
@@ -1744,10 +1888,11 @@ try {
 | **Adapter** | Structural | Mismatched interface ko fit karana | Travel plug adapter | `implements Target` + `private adaptee` + translate |
 | **Decorator** | Structural | Layer pe layer feature jodo, interface same | Coffee + Milk + Sugar | Same interface + `protected inner` + `inner.method()` + extra |
 | **Facade** | Structural | Complex system ke aage ek simple darwaza | Swiggy "Place Order" / receptionist | Ek class, andar saare subsystems, sahi order mein call |
+| **Proxy** | Structural | Asli object ke aage chowkidaar: cache / permission / lazy | Debit card / security guard | Same interface + `private real` + decide: forward karun ya nahi |
 
 ---
 
-## ⏭️ Next: Proxy
+## ⏭️ Next: Composite
 
-Structural: Adapter ✅ → Decorator ✅ → Facade ✅ → **Proxy** → Composite → (Bridge, Flyweight brief)
+Structural: Adapter ✅ → Decorator ✅ → Facade ✅ → Proxy ✅ → **Composite** → (Bridge, Flyweight brief)
 Phir baaki Behavioral: Observer → Command → State → Chain of Responsibility
