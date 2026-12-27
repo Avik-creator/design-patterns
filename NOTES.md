@@ -18,11 +18,13 @@
 9. Decorator (Structural)
 10. Facade (Structural)
 11. Proxy (Structural)
-12. Concept: `this` kya hai?
-13. Concept: Reference vs Copy (shallow/deep, reassign/mutate, defensive copy)
-14. Concept: `throw` vs `console.log`
-15. Node + TypeScript tips
-16. Quick revision table
+12. Composite (Structural) + Recursion
+13. 🏁 Structural summary
+14. Concept: `this` kya hai?
+15. Concept: Reference vs Copy (shallow/deep, reassign/mutate, defensive copy)
+16. Concept: `throw` vs `console.log`
+17. Node + TypeScript tips
+18. Quick revision table
 
 ---
 
@@ -48,7 +50,7 @@ Ye ready-made code nahi hai, ek **soch ka tareeka (template)** hai.
    • Factory ✅           • Decorator ✅         • Observer
    • Builder ✅           • Facade ✅            • Command
    • Prototype ✅         • Proxy ✅             • State
-   • Abstract Factory ✅  • Composite            • Chain of Responsibility
+   • Abstract Factory ✅  • Composite ✅          • Chain of Responsibility
 ```
 
 **Learning order:** Singleton → Factory → Builder → Strategy → Observer → Adapter → Decorator → Facade → baaki
@@ -1691,6 +1693,222 @@ cache.has("k");  cache.size;  cache.delete("k");
 
 ---
 
+## 1️⃣1️⃣ Composite Pattern (Structural)
+
+### Ek line mein
+Objects ko **tree** mein jodo, aur **akele object** aur **group** ko **ek hi tareeke se** treat karo.
+
+### Real life 📁
+Laptop ka **Desktop folder**: andar files bhi, folders bhi, folders ke andar phir files/folders...
+Kisi pe bhi right-click → **"Get Info"**: file apna size batati hai, folder **andar ka total**. Button **same**, farak nahi padta file hai ya folder.
+Doosra: **org chart**. "Team ki total salary?" Employee apni batayega, manager apni + poori team ki.
+
+### Problem ❌
+```ts
+if (item.type === "file") return item.size;
+else if (item.type === "folder") {
+  for (const child of item.children) {
+    if (child.type === "file") ... else { /* phir wahi loop... kitna gehra? 😵 */ }
+  }
+}
+// print(), search(), delete()... har jagah yahi if-else 😩
+```
+
+### Solution ✅: 3 parts
+```
+1. Component  → common interface, leaf aur group dono follow karein  (FileSystemItem)
+2. Leaf       → akela, andar kuch nahi                               (FileItem)
+3. Composite  → group: andar Component[] rakhta hai,                 (Folder)
+                aur kaam children ko SAUNP deta hai
+```
+
+### Structure
+```
+              «interface» FileSystemItem
+       getName() / getSize() / print() / countFiles()
+                 ▲                      ▲
+      implements │                      │ implements
+            FileItem                  Folder
+             (Leaf)                 (Composite)
+          - size: number        - children: FileSystemItem[]  ◄── 👈 files BHI, folders BHI
+                                  add(item): return this
+                                  getSize() = children ka total
+```
+**Trick:** `children` ka type `FileSystemItem[]` hai, `FileItem[]` nahi. Isliye folder ke andar folder ke andar folder... jitna marzi gehra.
+
+### Code (core)
+```ts
+interface FileSystemItem {
+  getName(): string;
+  getSize(): number;
+  print(indent: string): void;
+  countFiles(): number;
+}
+
+class FileItem implements FileSystemItem {           // Leaf
+  getSize(): number { return this.size; }             // base case
+  countFiles(): number { return 1; }
+  // ...
+}
+
+class Folder implements FileSystemItem {             // Composite
+  private children: FileSystemItem[] = [];
+
+  add(item: FileSystemItem): Folder {
+    this.children.push(item);
+    return this;                                      // chaining
+  }
+
+  getSize(): number {
+    let total = 0;
+    for (const child of this.children) total += child.getSize();  // 👈 file ho ya folder, bas "size batao"
+    return total;
+  }
+
+  print(indent: string): void {
+    console.log(`${indent}📁 ${this.name}/ (${this.getSize()} KB)`);
+    for (const child of this.children) child.print(indent + "   ");
+  }
+}
+
+function showSize(item: FileSystemItem) { ... }   // Client: file ho ya 10 level gehra folder, same call
+```
+> ⚠️ Class ka naam `FileItem`, `File` nahi: Node/browser mein `File` built-in class pehle se hai ("Duplicate identifier").
+
+Output:
+```
+📁 Desktop/ (5322 KB)
+   📄 resume.pdf (300 KB)
+   📁 Photos/ (5000 KB)
+      📄 goa.jpg (2000 KB)
+      📄 manali.jpg (3000 KB)
+   📁 Code/ (22 KB)
+      📄 app.ts (12 KB)
+      📁 utils/ (10 KB)
+         📄 helper.ts (4 KB)
+         📄 math.ts (6 KB)
+🔢 Desktop mein total files: 6
+```
+
+### Flow: `code.getSize()` 🔁
+```
+ Code.getSize()
+   ├─► app.ts.getSize()          = 12
+   └─► utils.getSize()
+         ├─► helper.ts.getSize() = 4
+         └─► math.ts.getSize()   = 6
+         ◄── 4 + 6 = 10
+   ◄── 12 + 10 = 22 ✅
+```
+
+### 🔑 Recursion (naya concept)
+Function **khud ko hi** call kare (`Folder.getSize()` → andar wale `Folder.getSize()`). Do cheezein zaroori:
+1. **Base case:** kahan rukna hai → `FileItem` seedha number deta hai
+2. **Recursive case:** kaam chhote hisson ko saunpo → `Folder` children ko saunpta hai
+
+Matryoshka dolls 🪆: doll kholo, andar doll... sabse chhoti pe ruk jaate ho = base case.
+
+### 🔑 `this` Composite mein: har level pe badalta hai
+Ek hi `print()` method 4 baar chala (Desktop, Photos, Code, utils), har baar `this` alag:
+```
+ desktop.print("")            this = desktop
+   ├─ photos.print("   ")     this = photos
+   └─ code.print("   ")       this = code
+        └─ utils.print(...)   this = utils
+```
+- `this.children` = **is** folder ke children
+- `return this` = **yahi** folder wapas → `.add().add()` chale
+- `this.getSize()` = **isi** object ka doosra method (sirf `getSize()` likhoge toh error)
+
+### Homework: naya kaam = `getSize()` ki copy 📋
+`countFiles()`: interface mein ek line → **dono** classes mein likhna pada (contract). Leaf `return 1`, Folder children ka total. Composite mein har naya kaam isi shape mein likha jaata hai.
+
+### Challenge: Amazon Gift Box 🎁 (Composite ka **khud ka** bhi kuch)
+```ts
+class Box implements OrderItem {
+  getPrice(): number {
+    let total = this.packingCharge;               // 👈 0 se nahi, ₹20 se shuru
+    for (const child of this.children) total += child.getPrice();
+    return total;
+  }
+}
+```
+```
+ Box                    ₹20
+ ├── Phone              ₹15000
+ └── Box                ₹20
+      ├── Earphones     ₹1500
+      └── Charger       ₹800
+                        ──────
+                        ₹17340
+```
+Folder ka khud ka size nahi tha (`total = 0`), Box ka khud ka daam hai (packing). Composite **sirf total nahi**, apna bhi jod sakta hai.
+
+### Composite vs Decorator (dono mein "andar Component")
+| Decorator | Composite |
+|---|---|
+| Andar **EK** component | Andar **BAHUT SAARE** (`children[]`) |
+| Shape: **chain** 🧅 | Shape: **tree** 🌳 |
+| Kaam: feature **jodna** | Kaam: group ko akele jaisa **treat** karna |
+
+### Real duniya mein
+- **HTML DOM**: `<div>` ke andar `<div>`, `element.remove()` sab pe same
+- **React component tree**: `<App>` → `<Header>` → `<Button>`
+- Menu → sub-menu, comments → replies, org chart, product bundles/combos
+
+### 📌 Yaad rakho
+- ✅ **Kab:** data naturally **tree** hai (part-whole), aur client ko akele vs group ka farak nahi karna
+- ⚠️ **Kab nahi:** flat list hai (koi nesting nahi), ya leaf aur group ke kaam itne alag hain ki ek interface mein zabardasti thoonsna padega
+
+### 🐞 Meri galtiyan
+1. **Homework phir se file mein nahi tha** (Facade ke baad doosri baar 😅). Main code sahi tha, par `countFiles()` aur Gift Box file mein the hi nahi. **Rule:** "done" bolne se pehle file **save** karo aur `node file.ts` chala ke output mein homework ki lines dekho.
+
+🎤 **Interview:** *"Composite composes objects into tree structures to represent part-whole hierarchies, letting clients treat individual objects and compositions uniformly."*
+
+---
+
+## 🏁 Structural Summary
+
+| Pattern | Sawal | Real life | Key trick |
+|---|---|---|---|
+| **Adapter** | Interface **match nahi** karta | Travel plug | `implements Target` + `private adaptee` |
+| **Decorator** | Runtime pe **feature jodna** | Coffee + Milk | Same interface + andar EK inner |
+| **Facade** | System **bahut complex** hai | Swiggy "Place Order" | Ek class, subsystems sahi order mein |
+| **Proxy** | **Access control** chahiye | Security guard | Same interface + forward karun ya nahi |
+| **Composite** | Data **tree** hai | Folders | `children: Component[]` + recursion |
+
+```
+ Objects jodne hain...
+        │
+        ├── shape match nahi karta?                  → Adapter
+        ├── same cheez pe extra kaam layer mein?     → Decorator
+        ├── bahut saari classes, ek simple button?   → Facade
+        ├── beech mein guard / cache / lazy?         → Proxy
+        └── andar ke andar ke andar (tree)?          → Composite
+```
+
+### 🧠 Self-test (bina upar dekhe)
+1. Purani payment library ka method `makePayment(paise)` hai, tumhara app `pay(rupees)` bolta hai. **Kaunsa?**
+2. Pizza pe cheese, olives, jalapeño: har topping daam badhaye, koi bhi combination. **Kaunsa?**
+3. Ek API har second sirf 10 calls allow kare, uske aage ek layer chahiye. **Kaunsa?**
+4. Navbar menu: "Products" ke andar "Phones", uske andar "Android" / "iPhone". **Kaunsa?**
+5. "Book Trip" button: flight + hotel + cab + insurance sab ek click mein. **Kaunsa?**
+6. **Bonus:** Decorator aur Proxy ka code same dikhta hai. Farak kya hai?
+
+<details>
+<summary>👀 Jawab</summary>
+
+1. **Adapter:** shape badalna (paise ↔ rupees, naam)
+2. **Decorator:** layer pe layer, same interface
+3. **Proxy** (protection/rate limit): andar wale ko shayad call hi na kare
+4. **Composite:** menu ke andar menu (tree)
+5. **Facade:** ek darwaza, andar saare subsystems
+6. **Intent:** Decorator kaam **jodta** hai aur andar wale ko hamesha call karta hai. Proxy **access control** karta hai, aur andar wale ko call kare ya na kare, khud decide karta hai.
+
+</details>
+
+---
+
 ## 🔹 Concept: `this` kya hai?
 
 ### `this` = "main khud" 🙋
@@ -1889,10 +2107,11 @@ try {
 | **Decorator** | Structural | Layer pe layer feature jodo, interface same | Coffee + Milk + Sugar | Same interface + `protected inner` + `inner.method()` + extra |
 | **Facade** | Structural | Complex system ke aage ek simple darwaza | Swiggy "Place Order" / receptionist | Ek class, andar saare subsystems, sahi order mein call |
 | **Proxy** | Structural | Asli object ke aage chowkidaar: cache / permission / lazy | Debit card / security guard | Same interface + `private real` + decide: forward karun ya nahi |
+| **Composite** | Structural | Tree banao, akela aur group same tareeke se | Laptop folders / org chart | `children: Component[]` + har method children pe recursion |
 
 ---
 
-## ⏭️ Next: Composite
+## ⏭️ Next: Bridge + Flyweight (brief), phir Observer
 
-Structural: Adapter ✅ → Decorator ✅ → Facade ✅ → Proxy ✅ → **Composite** → (Bridge, Flyweight brief)
+Structural: Adapter ✅ → Decorator ✅ → Facade ✅ → Proxy ✅ → Composite ✅ → (Bridge, Flyweight brief)
 Phir baaki Behavioral: Observer → Command → State → Chain of Responsibility

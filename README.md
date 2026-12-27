@@ -40,7 +40,8 @@ DesignPatterns/
     ├── adapter.ts                ← GlobalPay / QuickPay / FancyLogger adapters
     ├── decorator.ts              ← Coffee add-ons + Email/SMS/WhatsApp notifier
     ├── facade.ts                 ← Swiggy order/cancel + Movie night
-    └── proxy.ts                  ← Video cache / premium guard / lazy image
+    ├── proxy.ts                  ← Video cache / premium guard / lazy image
+    └── composite.ts              ← File/folder tree + Amazon gift box
 ```
 
 ---
@@ -75,7 +76,7 @@ DesignPatterns/
 | 12 | Decorator | ✅ |
 | 13 | Facade | ✅ |
 | 14 | Proxy | ✅ |
-| 15 | Composite | 🔜 |
+| 15 | Composite | ✅ |
 
 ---
 
@@ -109,3 +110,4 @@ DesignPatterns/
 - **`Map`:** key → value cache (`get` / `set` / `has`)
 - **Lazy field:** `Type | null`, pehli zaroorat pe banao
 - **Proxy stack order = security:** permission wala proxy sabse bahar, warna shared cache se bypass 🚨
+- **Recursion:** base case (leaf) + recursive case (composite children ko saunpe)
