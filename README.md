@@ -35,7 +35,8 @@ DesignPatterns/
 │   ├── prototype.ts              ← Shaadi invitation card clone
 │   └── abstract-factory.ts       ← Light / Dark theme UI family
 ├── 02-behavioral/
-│   └── strategy.ts               ← Checkout: payment + discount strategies
+│   ├── strategy.ts               ← Checkout: payment + discount strategies
+│   └── observer.ts               ← YouTube subscribe + Flipkart "Notify Me"
 └── 03-structural/
     ├── adapter.ts                ← GlobalPay / QuickPay / FancyLogger adapters
     ├── decorator.ts              ← Coffee add-ons + Email/SMS/WhatsApp notifier
@@ -65,7 +66,7 @@ DesignPatterns/
 | # | Pattern | Example | Status |
 |---|---|---|---|
 | 6 | Strategy | Checkout: payment (UPI / Card / COD / Wallet) + discount | ✅ |
-| 7 | Observer | | 🔜 |
+| 7 | Observer | YouTube subscribe 🔔 + Flipkart "Notify Me" | ✅ |
 | 8 | Command | | 🔜 |
 | 9 | State | | 🔜 |
 | 10 | Chain of Responsibility | | 🔜 |
@@ -116,3 +117,5 @@ DesignPatterns/
 - **Proxy stack order = security:** permission wala proxy sabse bahar, warna shared cache se bypass 🚨
 - **Recursion:** base case (leaf) + recursive case (composite children ko saunpe)
 - **Intrinsic vs extrinsic state:** shared (immutable) vs har object ka apna
+- **`filter` + `!==`:** list se hatana; objects reference se compare hote hain
+- **`export {};`** har file ke upar: file ko module banao, warna files ke naam aapas mein clash

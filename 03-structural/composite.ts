@@ -1,3 +1,5 @@
+export {}; // 👈 is file ko alag "module" banata hai, taaki doosri files ke naam se clash na ho
+
 // 1️⃣ Component: file aur folder dono yahi bolenge
 interface FileSystemItem {
   getName(): string;

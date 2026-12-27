@@ -1,3 +1,5 @@
+export {}; // 👈 is file ko alag "module" banata hai, taaki doosri files ke naam se clash na ho
+
 // 🌉 Bridge Pattern: Remote (abstraction) × Device (implementation)
 // extends se combinations ki class explosion hoti hai, isliye field se jodo
 

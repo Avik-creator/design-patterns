@@ -1,3 +1,5 @@
+export {}; // 👈 is file ko alag "module" banata hai, taaki doosri files ke naam se clash na ho
+
 // 🪶 Flyweight Pattern: 1 lakh ped, par heavy data sirf 3 baar
 // Same data (intrinsic) → share karo | Alag data (extrinsic) → har object mein
 

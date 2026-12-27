@@ -1,3 +1,5 @@
+export {}; // 👈 is file ko alag "module" banata hai, taaki doosri files ke naam se clash na ho
+
 class Database {
   private static instance: Database | null = null;
 

@@ -1,3 +1,5 @@
+export {}; // 👈 is file ko alag "module" banata hai, taaki doosri files ke naam se clash na ho
+
 // 1️⃣ Subsystems: har ek apna kaam jaanta hai, doosron ke baare mein kuch nahi
 class RestaurantService {
   checkAvailability(item: string): boolean {

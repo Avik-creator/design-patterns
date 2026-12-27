@@ -22,11 +22,12 @@
 13. Bridge (Structural, brief)
 14. Flyweight (Structural, brief)
 15. 🏁 Structural summary
-16. Concept: `this` kya hai?
-17. Concept: Reference vs Copy (shallow/deep, reassign/mutate, defensive copy)
-18. Concept: `throw` vs `console.log`
-19. Node + TypeScript tips
-20. Quick revision table
+16. Observer (Behavioral)
+17. Concept: `this` kya hai?
+18. Concept: Reference vs Copy (shallow/deep, reassign/mutate, defensive copy)
+19. Concept: `throw` vs `console.log`
+20. Node + TypeScript tips
+21. Quick revision table
 
 ---
 
@@ -49,7 +50,7 @@ Ye ready-made code nahi hai, ek **soch ka tareeka (template)** hai.
    banta hai?"           jude hain?"           kaise baat karte hain?"
         │                      │                      │
    • Singleton ✅         • Adapter ✅           • Strategy ✅
-   • Factory ✅           • Decorator ✅         • Observer
+   • Factory ✅           • Decorator ✅         • Observer ✅
    • Builder ✅           • Facade ✅            • Command
    • Prototype ✅         • Proxy ✅             • State
    • Abstract Factory ✅  • Composite ✅         • Chain of Responsibility
@@ -2026,6 +2027,133 @@ Real world: game particles/goliyan/ped, text editor ke characters (font data), s
 
 ---
 
+# 🎭 BEHAVIORAL PATTERNS (continued)
+
+---
+
+## 1️⃣4️⃣ Observer Pattern (Behavioral)
+
+### Ek line mein
+Ek object (**Subject**) badle, toh uspe nazar rakhne wale **saare Observers** ko **apne aap khabar** mil jaaye.
+
+### Real life 🔔
+**YouTube Subscribe:** subscribe kiya → list mein jude. Naya video → list mein **sabko** notification. Unsubscribe → list se bahar.
+Channel ko farak nahi padta tum phone pe ho, email pe ya TV pe. Bas "**sabko batao**". Aur tumhe baar-baar check nahi karna padta.
+
+### Problem ❌
+```ts
+setInterval(() => { if (channel.hasNewVideo()) ... }, 1000);   // polling: 1000 log × har second 😩
+uploadVideo(t) { sendEmailToAmit(t); pushToPriya(t); ... }     // hardcode: naya subscriber = class badlo 🤦
+```
+
+### Solution ✅: 2 parts
+```
+1. Subject   → list rakhta hai: subscribe() / unsubscribe() / notify()   (YouTubeChannel)
+2. Observer  → ek common method: update()                              (MobileApp, Email, SmartTV)
+```
+
+### Structure
+```
+   «interface» Subject                  «interface» Subscriber
+   subscribe / unsubscribe / notify     update(channel, title)
+          ▲                                 ▲      ▲       ▲
+   YouTubeChannel                      MobileApp  Email  SmartTV
+   - subscribers: Subscriber[] ──────► (list mein jo bhi hai)
+   uploadVideo() → notify → har ek ka update()
+```
+
+### Code (core): `02-behavioral/observer.ts`
+```ts
+interface Subscriber {
+  update(channelName: string, videoTitle: string): void;
+}
+
+class YouTubeChannel implements Subject {
+  private subscribers: Subscriber[] = [];
+
+  subscribe(s: Subscriber) { this.subscribers.push(s); }
+  unsubscribe(s: Subscriber) {
+    this.subscribers = this.subscribers.filter((sub) => sub !== s);
+  }
+  notifySubscribers(title: string) {
+    for (const sub of this.subscribers) sub.update(this.name, title);  // 👈 sabko ek hi baat
+  }
+  uploadVideo(title: string) { this.notifySubscribers(title); }       // badlaav → batao
+}
+
+class MobileApp implements Subscriber {
+  update(ch: string, title: string) { console.log(`📱 🔔 ${ch}: ${title}`); }
+}
+```
+Output: pehle upload pe 3 ko khabar, `unsubscribe(amitEmail)` ke baad sirf 2 ko.
+
+### Flow
+```
+ channel.uploadVideo("Observer...")
+   └─► notifySubscribers()
+         ├─► priyaPhone.update()    → 📱
+         ├─► livingRoomTV.update()  → 📺
+         └─  amitEmail list mein nahi → kuch nahi
+```
+
+### 🔑 `filter` + `!==`
+```ts
+this.subscribers = this.subscribers.filter((sub) => sub !== s);   // "jo s NAHI hai, rakho"
+```
+- `filter` → **naya array**, sirf woh items jinke liye `true`
+- `!==` objects pe **reference** compare karta hai (Reference vs Copy). Unsubscribe ko **wahi object** do. `new EmailSubscriber("amit@gmail.com")` dobara banaoge toh nahi hatega, data same ho tab bhi!
+
+### Homework 1: ek observer, do channels
+```ts
+channel.subscribe(priyaPhone);
+cookChannel.subscribe(priyaPhone);   // WAHI object, do lists mein
+```
+Priya ko kaise pata kaunsa channel? `update(channelName, ...)`: har channel apna `this.name` bhejta hai.
+**Sabak:** observer ko utni info bhejo jitni use kaam ke liye chahiye.
+
+### Homework 2: Flipkart "Notify Me" 🛒
+```ts
+setStock(n: number): void {
+  const wasOutOfStock = this.stock === 0;   // 👈 PEHLE purani value yaad rakho
+  this.stock = n;                           // PHIR update
+  if (wasOutOfStock && n > 0) {             // sirf 0 → kuch
+    for (const o of this.observers) o.onBackInStock(this.name);
+    this.observers = [];                    // one-time alert
+  }
+}
+```
+```
+ setStock(0)  → kuch nahi
+ setStock(5)  → 🛒 Rahul, 🛒 Sneha   (Amit ne cancel kiya tha)
+ setStock(10) → kuch nahi (pehle se stock tha)
+ setStock(0) → setStock(3) → kuch nahi (list khaali)
+```
+**Sabak:** sirf "badla" kaafi nahi, aksar "**kaise** badla" (pehle kya tha → ab kya) dekhna padta hai. Line order: purani value pehle save karo.
+
+### Strategy vs Observer
+| Strategy | Observer |
+|---|---|
+| Andar **EK** strategy | Andar **LIST** of observers |
+| "Kaam **kaise** karun?" | "Badla, **kis-kis ko** batana hai?" |
+
+### Real duniya mein
+- `button.addEventListener("click", fn)`: button = Subject, `fn` = Observer
+- Node `EventEmitter`: `.on("data", fn)` / `.emit("data")`
+- Redux `store.subscribe()`, RxJS, React state updates
+- Stock price, live cricket score, "Notify me when back in stock"
+
+### 📌 Yaad rakho
+- ✅ **Kab:** ek cheez badle toh **kai** cheezon ko khabar chahiye, aur kaun/kitne runtime pe badle
+- ⚠️ **Kab nahi:** sirf ek fixed listener (seedha function call karo)
+- ⚠️ **Memory leak:** unsubscribe bhoole toh purane observers list mein pade rehte hain. React `useEffect` cleanup isi liye hota hai!
+
+### 🐞 Meri galtiyan
+1. **VS Code mein "Duplicate identifier 'Product'" / "Cannot redeclare 'rahul'".** Code sahi tha, par bina `import`/`export` wali files TypeScript ke liye **global scripts** hoti hain, toh `composite.ts` ka `Product` aur `observer.ts` ka `Product` takra gaye. **Fix:** har file ke upar `export {};` (neeche Node + TS tips mein).
+
+🎤 **Interview:** *"Observer defines a one-to-many dependency so that when one object changes state, all its dependents are notified and updated automatically."*
+
+---
+
 ## 🔹 Concept: `this` kya hai?
 
 ### `this` = "main khud" 🙋
@@ -2206,6 +2334,7 @@ try {
 - Node direct mein ye **nahi chalta**:
   - `enum` ❌ → union type use karo: `type Channel = "email" | "sms"`
   - `constructor(private x: number)` ❌ → field alag se declare karo, phir `this.x = x`
+- **Har file ke upar `export {};`** 👈 Bina `import`/`export` wali file TypeScript ke liye **global script** hai: saari files ek hi jagah share karti hain, toh do files mein `class Product` ya `const rahul` = **"Duplicate identifier"** laal line. `export {}` file ko **module** banata hai, naam sirf usi file mein rehte hain. (Browser ke built-in naam jaise `File`, `Notification` se bhi bachata hai.) Laal line phir bhi rahe toh `Cmd+Shift+P` → "TypeScript: Restart TS Server".
 
 ---
 
@@ -2227,10 +2356,11 @@ try {
 | **Composite** | Structural | Tree banao, akela aur group same tareeke se | Laptop folders / org chart | `children: Component[]` + har method children pe recursion |
 | **Bridge** | Structural | Do dimensions ko tod ke field se jodo | Remote × TV/Speaker | `protected impl: Interface` field, `extends` nahi |
 | **Flyweight** | Structural | Same data share karo, memory bachao | Game ke 1 lakh ped | Intrinsic shared (Map factory) + extrinsic bahar se |
+| **Observer** | Behavioral | Ek badle, sab subscribers ko khabar | YouTube Subscribe 🔔 | `subscribers[]` + `subscribe/unsubscribe` + loop mein `update()` |
 
 ---
 
-## ⏭️ Next: Observer
+## ⏭️ Next: Command
 
 Structural: Adapter ✅ → Decorator ✅ → Facade ✅ → Proxy ✅ → Composite ✅ → Bridge ✅ → Flyweight ✅
-Ab Behavioral: Strategy ✅ → **Observer** → Command → State → Chain of Responsibility
+Behavioral: Strategy ✅ → Observer ✅ → **Command** → State → Chain of Responsibility

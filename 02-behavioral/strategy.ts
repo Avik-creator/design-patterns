@@ -1,3 +1,5 @@
+export {}; // 👈 is file ko alag "module" banata hai, taaki doosri files ke naam se clash na ho
+
 // 1️⃣ Strategy interface
 interface PaymentStrategy {
   pay(amount: number): void;
