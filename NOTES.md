@@ -24,11 +24,12 @@
 15. 🏁 Structural summary
 16. Observer (Behavioral)
 17. Command (Behavioral) + undo/redo
-18. Concept: `this` kya hai?
-19. Concept: Reference vs Copy (shallow/deep, reassign/mutate, defensive copy)
-20. Concept: `throw` vs `console.log`
-21. Node + TypeScript tips
-22. Quick revision table
+18. State (Behavioral)
+19. Concept: `this` kya hai?
+20. Concept: Reference vs Copy (shallow/deep, reassign/mutate, defensive copy)
+21. Concept: `throw` vs `console.log`
+22. Node + TypeScript tips
+23. Quick revision table
 
 ---
 
@@ -53,7 +54,7 @@ Ye ready-made code nahi hai, ek **soch ka tareeka (template)** hai.
    • Singleton ✅         • Adapter ✅           • Strategy ✅
    • Factory ✅           • Decorator ✅         • Observer ✅
    • Builder ✅           • Facade ✅            • Command ✅
-   • Prototype ✅         • Proxy ✅             • State
+   • Prototype ✅         • Proxy ✅             • State ✅
    • Abstract Factory ✅  • Composite ✅         • Chain of Responsibility
                           • Bridge ✅ (brief)
                           • Flyweight ✅ (brief)
@@ -2288,6 +2289,121 @@ Ek Ctrl+Z = poora signature gayab. **Ulta order** kyun? Jo last likha woh end me
 
 ---
 
+## 1️⃣6️⃣ State Pattern (Behavioral)
+
+### Ek line mein
+Object ka **behaviour uski current state ke hisaab se badle**. Har state ek **class**; state badli toh lagta hai object ki class hi badal gayi.
+
+### Real life 🛵
+**Swiggy order:** Placed → Preparing → Ready for pickup → Out for delivery → Delivered. "Cancel" button **ek**, jawab state pe:
+| State | Cancel |
+|---|---|
+| 📝 Placed | ✅ poora refund |
+| 👨‍🍳 Preparing | ⚠️ 50% refund |
+| 🥡 Ready / 🛵 Out | ❌ nahi ho sakta |
+| ✅ Delivered | ❌ "Help section try karo" |
+
+Traffic light 🚦: har rang ka "next" alag.
+
+### Problem ❌: if-else ka jungle 🌴
+```ts
+cancel() {
+  if (this.status === "placed") ...
+  else if (this.status === "preparing") ...
+  else if (this.status === "out") ...
+  // next(), track(), refund()... har method mein yahi 5 if 😩
+}
+```
+Naya state = **har method** mein if dhundh ke jodo. Ek bhoole = bug 🐞
+
+### Solution ✅: 3 parts
+```
+1. State interface  → har state kya kar sakti hai           (OrderState: next, cancel)
+2. Concrete states  → har state ek class, apna behaviour,   (PlacedState, PreparingState...)
+                      agli state KHUD decide kare
+3. Context          → current state rakhta hai, kaam saunpta hai   (Order)
+```
+
+### State machine 🗺️
+```
+            next            next              next               next
+ 📝 Placed ────► 👨‍🍳 Preparing ────► 🥡 Ready ────► 🛵 Out for delivery ────► ✅ Delivered
+     │               │               ✗ cancel          ✗ cancel
+     │ cancel 100%   │ cancel 50%
+     ▼               ▼
+ 🚫 Cancelled ◄──────┘
+```
+
+### Code (core): `02-behavioral/state.ts`
+```ts
+interface OrderState {
+  getStatus(): string;
+  next(order: Order): void;
+  cancel(order: Order): void;
+}
+
+class Order {                                   // Context
+  private state: OrderState = new PlacedState();
+  setState(s: OrderState) { this.state = s; }
+  next()   { this.state.next(this); }           // 👈 koi if nahi! state ko saunpa
+  cancel() { this.state.cancel(this); }
+}
+
+class PreparingState implements OrderState {
+  next(order: Order)   { order.setState(new ReadyForPickupState()); }   // agli state KHUD
+  cancel(order: Order) { console.log("50% refund"); order.setState(new CancelledState()); }
+}
+
+class ReadyForPickupState implements OrderState {        // homework: naya state
+  next(order: Order)   { order.setState(new OutForDeliveryState()); }
+  cancel(order: Order) { console.log("❌ Khaana pack ho gaya, cancel nahi"); }
+}
+```
+
+### Flow: `o3.cancel()` (Preparing mein)
+```
+ o3.cancel() → this.state.cancel(this)      [state = PreparingState]
+                 ├─► "50% refund"
+                 └─► order.setState(new CancelledState())
+ o3.next()   → CancelledState.next() → "aage nahi badh sakta"
+```
+`next(order)` mein order kyun? State ko `order.setState()` karna hai. `this.state.next(this)`: `this` = jis order pe call hua.
+
+> 💡 `Order` constructor mein `new PlacedState()` jabki class neeche hai: chalta hai, kyunki constructor `new Order()` ke waqt chalta hai, tab tak poori file padh li gayi hoti hai.
+
+### Homework 1: naya state = Open/Closed ✅
+```
+1 nayi class (ReadyForPickupState) + 1 line (PreparingState.next) + Order: ZERO change
+```
+If-else version: har method mein naya `else if`.
+
+### Homework 2: Music Player 🎵
+| State | play() | pause() | stop() |
+|---|---|---|---|
+| ⏹️ Stopped | "shuru se" → Playing | "kuch chal hi nahi raha" | "already stopped" |
+| ▶️ Playing | "already playing" | → Paused | → Stopped |
+| ⏸️ Paused | "wahin se **resume**" → Playing | "already paused" | → Stopped |
+
+Stopped aur Paused dono → Playing, par **message alag**. Ek `if (status !== "playing")` mein yeh farak miss ho jaata.
+
+### State vs Strategy: code SAME, intent alag 🤯
+| Strategy | State |
+|---|---|
+| **Client** chunta hai: `setStrategy(new Upi())` | State **khud** agli set kare: `order.setState(...)` |
+| Strategies ek doosre ko **nahi jaanti** | States ek doosre ko **jaanti** hain |
+| "**Kaise** karun?" | "**Abhi kis haal** mein hoon?" |
+
+### Real duniya mein
+Order/payment/shipment status, traffic light, vending machine, ATM, lift, music player, game character (Idle/Run/Jump), document workflow (Draft → Review → Published), XState library.
+
+### 📌 Yaad rakho
+- ✅ **Kab:** kai states + kai methods ka behaviour state pe depend = if-else jungle
+- ⚠️ **Kab nahi:** sirf 2 states, 1-2 if: `boolean` kaafi hai
+
+🎤 **Interview:** *"State allows an object to alter its behavior when its internal state changes; the object will appear to change its class."*
+
+---
+
 ## 🔹 Concept: `this` kya hai?
 
 ### `this` = "main khud" 🙋
@@ -2492,10 +2608,11 @@ try {
 | **Flyweight** | Structural | Same data share karo, memory bachao | Game ke 1 lakh ped | Intrinsic shared (Map factory) + extrinsic bahar se |
 | **Observer** | Behavioral | Ek badle, sab subscribers ko khabar | YouTube Subscribe 🔔 | `subscribers[]` + `subscribe/unsubscribe` + loop mein `update()` |
 | **Command** | Behavioral | Kaam ko object banao: undo / redo / queue | Order slip 🧾 / Ctrl+Z | `execute()` + `undo()` + undo/redo stacks, undo info command mein |
+| **State** | Behavioral | State ke hisaab se behaviour badle, if-else jungle khatam | Swiggy order status / traffic light | Har state ek class + `context.setState()` state khud kare |
 
 ---
 
-## ⏭️ Next: State
+## ⏭️ Next: Chain of Responsibility (aakhri!)
 
 Structural: Adapter ✅ → Decorator ✅ → Facade ✅ → Proxy ✅ → Composite ✅ → Bridge ✅ → Flyweight ✅
-Behavioral: Strategy ✅ → Observer ✅ → Command ✅ → **State** → Chain of Responsibility
+Behavioral: Strategy ✅ → Observer ✅ → Command ✅ → State ✅ → **Chain of Responsibility**

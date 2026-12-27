@@ -37,7 +37,8 @@ DesignPatterns/
 ├── 02-behavioral/
 │   ├── strategy.ts               ← Checkout: payment + discount strategies
 │   ├── observer.ts               ← YouTube subscribe + Flipkart "Notify Me"
-│   └── command.ts                ← Text editor undo/redo + UpperCase + Macro
+│   ├── command.ts                ← Text editor undo/redo + UpperCase + Macro
+│   └── state.ts                  ← Swiggy order status + Music player
 └── 03-structural/
     ├── adapter.ts                ← GlobalPay / QuickPay / FancyLogger adapters
     ├── decorator.ts              ← Coffee add-ons + Email/SMS/WhatsApp notifier
@@ -69,7 +70,7 @@ DesignPatterns/
 | 6 | Strategy | Checkout: payment (UPI / Card / COD / Wallet) + discount | ✅ |
 | 7 | Observer | YouTube subscribe 🔔 + Flipkart "Notify Me" | ✅ |
 | 8 | Command | Text editor undo/redo + MacroCommand | ✅ |
-| 9 | State | | 🔜 |
+| 9 | State | Swiggy order status (+ Ready for pickup) + Music player | ✅ |
 | 10 | Chain of Responsibility | | 🔜 |
 
 ### Structural: "Objects kaise jude hain?"
@@ -122,3 +123,4 @@ DesignPatterns/
 - **`export {};`** har file ke upar: file ko module banao, warna files ke naam aapas mein clash
 - **Stack (push/pop):** last in, first out; undo/redo do stacks se
 - **Undo ke 2 tareeke:** ulta kaam karo, ya purani state save karo
+- **State vs Strategy:** code same; state khud agli state set karti hai, strategy client chunta hai
