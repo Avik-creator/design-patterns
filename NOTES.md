@@ -25,11 +25,13 @@
 16. Observer (Behavioral)
 17. Command (Behavioral) + undo/redo
 18. State (Behavioral)
-19. Concept: `this` kya hai?
-20. Concept: Reference vs Copy (shallow/deep, reassign/mutate, defensive copy)
-21. Concept: `throw` vs `console.log`
-22. Node + TypeScript tips
-23. Quick revision table
+19. Chain of Responsibility (Behavioral) + middleware
+20. 🏁 Behavioral summary
+21. Concept: `this` kya hai?
+22. Concept: Reference vs Copy (shallow/deep, reassign/mutate, defensive copy)
+23. Concept: `throw` vs `console.log`
+24. Node + TypeScript tips
+25. Quick revision table
 
 ---
 
@@ -55,7 +57,7 @@ Ye ready-made code nahi hai, ek **soch ka tareeka (template)** hai.
    • Factory ✅           • Decorator ✅         • Observer ✅
    • Builder ✅           • Facade ✅            • Command ✅
    • Prototype ✅         • Proxy ✅             • State ✅
-   • Abstract Factory ✅  • Composite ✅         • Chain of Responsibility
+   • Abstract Factory ✅  • Composite ✅         • Chain of Responsibility ✅
                           • Bridge ✅ (brief)
                           • Flyweight ✅ (brief)
 ```
@@ -2404,6 +2406,153 @@ Order/payment/shipment status, traffic light, vending machine, ATM, lift, music 
 
 ---
 
+## 1️⃣7️⃣ Chain of Responsibility (Behavioral)
+
+### Ek line mein
+Request ko **handlers ki chain** se guzaaro. Har handler ya toh **khud handle** kare, ya **agle ko pass** kare. Sender ko pata hi nahi ki aakhir mein kisne handle kiya.
+
+### Real life 📞
+**Customer care:** 🤖 Bot → 🧑‍💼 Agent → 👔 Manager → ⚖️ Legal
+- Password reset → Bot ✅
+- ₹500 refund → Bot ❌ → Agent ✅
+- ₹20,000 refund → Bot ❌ → Agent ❌ (limit ₹5000) → Manager ✅
+- ₹2 lakh refund → sab ❌ → "koi handle nahi kar paya"
+
+Customer sirf **ek number** milata hai (bot). Andar kaun hai, nahi pata. Doosra example: office leave approval (Team lead → Manager → HR).
+
+### Problem ❌
+```ts
+if (req.type === "password") botHandle(req);
+else if (req.type === "refund" && req.amount <= 5000) agentHandle(req);
+else if (req.type === "refund" && req.amount <= 50000) managerHandle(req);
+```
+- Sender ko **saare handlers + rules** pata hone chahiye
+- Naya level / order badalna = yeh function badlo 😩
+
+### Solution ✅: 2 parts + client
+```
+1. Handler (abstract)   → nextHandler field + setNext() + default handle() = "agle ko do"
+2. Concrete handlers    → "Mere bas ka hai? karo + return. Nahi? super.handle()"
+3. Client               → setNext() se chain banata hai, sirf PEHLE handler ko call karta hai
+```
+
+### Structure
+```
+   «abstract» SupportHandler
+   - nextHandler: SupportHandler | null   ──┐  (apne hi type ka agla)
+   setNext(h): return h                     │
+   handle(req) → next ho toh next.handle()  ◄┘   warna "koi handle nahi"
+        ▲           ▲            ▲             ▲
+   BotHandler  AgentHandler  ManagerHandler  LegalTeamHandler
+
+   Chain:  bot ──► agent ──► manager ──► legal ──► null
+```
+
+### Code (core): `02-behavioral/chain.ts`
+```ts
+abstract class SupportHandler {
+  protected nextHandler: SupportHandler | null = null;
+
+  setNext(handler: SupportHandler): SupportHandler {
+    this.nextHandler = handler;
+    return handler;                       // 👈 AGLA return → .setNext().setNext()
+  }
+
+  handle(req: SupportRequest): void {
+    if (this.nextHandler !== null) this.nextHandler.handle(req);
+    else console.log(`😞 ${req.customer}: koi handle nahi kar paya`);  // fallback
+  }
+}
+
+class AgentHandler extends SupportHandler {
+  handle(req: SupportRequest): void {
+    if (req.type === "refund" && req.amount <= 5000) {
+      console.log(`Agent: ₹${req.amount} refund approve ✅`);
+      return;                             // 🛑 chain yahin ruki
+    }
+    super.handle(req);                    // 👈 parent ka handle = agle ko pass
+  }
+}
+
+bot.setNext(agent).setNext(manager).setNext(legal);
+bot.handle(req);                          // client sirf pehle ko jaanta hai
+```
+
+### Flow: Sneha ka ₹20,000
+```
+ bot.handle(req)
+   ├─ password? ❌ → super.handle() → nextHandler = agent
+   └─► agent.handle(req)
+         ├─ ≤ 5000? ❌ → super.handle() → nextHandler = manager
+         └─► manager.handle(req)
+               └─ ≤ 50000? ✅ → approve → return 🛑
+```
+
+### 🔑 `return handler` vs Builder ka `return this`
+```ts
+bot.setNext(agent).setNext(manager);
+//  └─ returns agent ─┘ → agent.setNext(manager) ✅
+```
+`return this` likhte toh doosra setNext bhi **bot** pe lagta → bot.next = manager (overwrite), agent chain se gayab 💥
+
+### 🔑 `super.handle(req)`
+`super` = parent class. "next hai ya null" wala check parent mein ek baar likha, har child `super.handle()` se use karta hai.
+
+### Homework 1: LegalTeamHandler ⚖️
+```
+1 nayi class + client mein .setNext(legal) + Bot/Agent/Manager: ZERO change ✅
+```
+Neha (legal) ab Legal team tak pahunchti hai. Amit (₹2 lakh) abhi bhi fallback pe, kyunki Legal sirf legal cases leta hai.
+
+### Homework 2: Express-style middleware 🌐
+```
+Logger → Auth → Admin → Controller
+```
+| Handler | Kaisa |
+|---|---|
+| 📝 Logger | Kaam **bhi** + **hamesha** aage (Decorator jaisa) |
+| 🔐 Auth (`user === null` → 401) / 👑 Admin (`/admin` + role user → 403) | Gatekeeper: rok do ya aage do |
+| 🎯 Controller | Chain ka end, `super.handle()` nahi |
+
+`super.handle(req)` = Express ka `next()`. Alag base class `Middleware` banayi kyunki request type alag hai (`HttpRequest`).
+
+### Decorator vs Chain of Responsibility
+| Decorator | Chain of Responsibility |
+|---|---|
+| Har layer **hamesha** andar wale ko call kare | Handler **ruk** sakta hai (`return`) |
+| Sab layers kaam karti hain | Aksar **ek** handler kaam karta hai |
+| "Feature jodo" | "**Kaun** handle karega?" |
+
+### Real duniya mein
+Express/Koa middleware (`next()`), DOM event bubbling (`stopPropagation()`), `try/catch` error bubbling, leave/expense approval, logging levels, spam filters.
+
+### 📌 Yaad rakho
+- ✅ **Kab:** kai handlers, pehle se nahi pata kaun handle karega, order badal sakta hai, pluggable steps (middleware)
+- ⚠️ **Kab nahi:** 1-2 fixed handler. **Dhyan:** koi handle na kare toh request chupchaap gum ho sakti hai, isliye end mein **fallback** rakho
+
+🎤 **Interview:** *"Chain of Responsibility passes a request along a chain of handlers; each handler decides either to process it or to pass it to the next, decoupling the sender from the receiver."*
+
+---
+
+## 🏁 Behavioral Summary
+
+| Pattern | Sawaal | Ek line |
+|---|---|---|
+| Strategy | "**Kaise** karun?" | Algorithm badlo, client chunta hai |
+| Observer | "**Kisko** batana hai?" | Ek badle, sab subscribers ko khabar |
+| Command | "Kaam ko **object** bana doon?" | execute + undo, queue, history |
+| State | "**Abhi kis haal** mein hoon?" | State khud behaviour + agli state decide kare |
+| Chain of Responsibility | "**Kaun** handle karega?" | Chain mein aage pass karo jab tak koi le na le |
+
+### 🧠 Self-test
+1. State aur Strategy ka code same lagta hai, farak kya hai? *(agli state kaun chunta hai)*
+2. Command mein undo ke 2 tareeke? *(ulta kaam / purani state save)*
+3. `setNext()` `this` kyun nahi return karta? *(agla handler chahiye chain ke liye)*
+4. Observer mein unsubscribe kaise? *(`filter` + `!==` reference compare)*
+5. Express middleware kaunsa pattern hai? *(Chain of Responsibility)*
+
+---
+
 ## 🔹 Concept: `this` kya hai?
 
 ### `this` = "main khud" 🙋
@@ -2609,10 +2758,14 @@ try {
 | **Observer** | Behavioral | Ek badle, sab subscribers ko khabar | YouTube Subscribe 🔔 | `subscribers[]` + `subscribe/unsubscribe` + loop mein `update()` |
 | **Command** | Behavioral | Kaam ko object banao: undo / redo / queue | Order slip 🧾 / Ctrl+Z | `execute()` + `undo()` + undo/redo stacks, undo info command mein |
 | **State** | Behavioral | State ke hisaab se behaviour badle, if-else jungle khatam | Swiggy order status / traffic light | Har state ek class + `context.setState()` state khud kare |
+| **Chain of Responsibility** | Behavioral | Request chain mein aage pass, jo le sake woh handle kare | Customer care bot → agent → manager / Express middleware | `nextHandler` + `setNext()` return agla + `super.handle()` ya `return` |
 
 ---
 
-## ⏭️ Next: Chain of Responsibility (aakhri!)
+## 🎉 Course complete!
 
+Creational: Singleton ✅ → Factory ✅ → Builder ✅ → Prototype ✅ → Abstract Factory ✅
 Structural: Adapter ✅ → Decorator ✅ → Facade ✅ → Proxy ✅ → Composite ✅ → Bridge ✅ → Flyweight ✅
-Behavioral: Strategy ✅ → Observer ✅ → Command ✅ → State ✅ → **Chain of Responsibility**
+Behavioral: Strategy ✅ → Observer ✅ → Command ✅ → State ✅ → Chain of Responsibility ✅
+
+⏭️ Optional: baaki GoF patterns ka overview (Template Method, Iterator, Mediator, Memento, Visitor, Interpreter)

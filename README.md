@@ -38,7 +38,8 @@ DesignPatterns/
 │   ├── strategy.ts               ← Checkout: payment + discount strategies
 │   ├── observer.ts               ← YouTube subscribe + Flipkart "Notify Me"
 │   ├── command.ts                ← Text editor undo/redo + UpperCase + Macro
-│   └── state.ts                  ← Swiggy order status + Music player
+│   ├── state.ts                  ← Swiggy order status + Music player
+│   └── chain.ts                  ← Customer care chain + Express-style middleware
 └── 03-structural/
     ├── adapter.ts                ← GlobalPay / QuickPay / FancyLogger adapters
     ├── decorator.ts              ← Coffee add-ons + Email/SMS/WhatsApp notifier
@@ -71,7 +72,7 @@ DesignPatterns/
 | 7 | Observer | YouTube subscribe 🔔 + Flipkart "Notify Me" | ✅ |
 | 8 | Command | Text editor undo/redo + MacroCommand | ✅ |
 | 9 | State | Swiggy order status (+ Ready for pickup) + Music player | ✅ |
-| 10 | Chain of Responsibility | | 🔜 |
+| 10 | Chain of Responsibility | Customer care (bot → agent → manager → legal) + middleware | ✅ |
 
 ### Structural: "Objects kaise jude hain?"
 
@@ -124,3 +125,4 @@ DesignPatterns/
 - **Stack (push/pop):** last in, first out; undo/redo do stacks se
 - **Undo ke 2 tareeke:** ulta kaam karo, ya purani state save karo
 - **State vs Strategy:** code same; state khud agli state set karti hai, strategy client chunta hai
+- **`super.handle()`:** parent class ka method chalao (Chain mein = agle ko pass, Express ka `next()`)
