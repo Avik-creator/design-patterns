@@ -19,12 +19,14 @@
 10. Facade (Structural)
 11. Proxy (Structural)
 12. Composite (Structural) + Recursion
-13. 🏁 Structural summary
-14. Concept: `this` kya hai?
-15. Concept: Reference vs Copy (shallow/deep, reassign/mutate, defensive copy)
-16. Concept: `throw` vs `console.log`
-17. Node + TypeScript tips
-18. Quick revision table
+13. Bridge (Structural, brief)
+14. Flyweight (Structural, brief)
+15. 🏁 Structural summary
+16. Concept: `this` kya hai?
+17. Concept: Reference vs Copy (shallow/deep, reassign/mutate, defensive copy)
+18. Concept: `throw` vs `console.log`
+19. Node + TypeScript tips
+20. Quick revision table
 
 ---
 
@@ -50,7 +52,9 @@ Ye ready-made code nahi hai, ek **soch ka tareeka (template)** hai.
    • Factory ✅           • Decorator ✅         • Observer
    • Builder ✅           • Facade ✅            • Command
    • Prototype ✅         • Proxy ✅             • State
-   • Abstract Factory ✅  • Composite ✅          • Chain of Responsibility
+   • Abstract Factory ✅  • Composite ✅         • Chain of Responsibility
+                          • Bridge ✅ (brief)
+                          • Flyweight ✅ (brief)
 ```
 
 **Learning order:** Singleton → Factory → Builder → Strategy → Observer → Adapter → Decorator → Facade → baaki
@@ -1867,6 +1871,115 @@ Folder ka khud ka size nahi tha (`total = 0`), Box ka khud ka daam hai (packing)
 
 ---
 
+## 1️⃣2️⃣ Bridge Pattern (Structural, brief)
+
+### Ek line mein
+Class **do directions** mein badal rahi hai? **Do hisson mein todo**, aur `extends` ki jagah **field (pul 🌉)** se jodo.
+
+### Real life 📺
+**Remote** (Basic, Smart) × **Device** (TV, Speaker, AC).
+
+### Problem ❌: class explosion
+```
+BasicTVRemote   BasicSpeakerRemote   BasicACRemote
+SmartTVRemote   SmartSpeakerRemote   SmartACRemote     → 2 × 3 = 6 classes 💥
+```
+Bridge se: 2 + 3 = **5**. Naya device = **+1 class**, bas.
+
+### Structure
+```
+   ABSTRACTION (kya karna)               IMPLEMENTATION (kaise hota)
+   Remote ──── protected device ───────► «interface» Device
+     ▲              🌉 BRIDGE                ▲          ▲
+   SmartRemote (mute)                       TV       Speaker
+```
+
+### Code (core): `03-structural/bridge.ts`
+```ts
+class Remote {
+  protected device: Device;                  // 👈 YAHI BRIDGE: extends nahi, field
+  constructor(device: Device) { this.device = device; }
+  volumeUp() { this.device.setVolume(this.device.getVolume() + 10); }
+}
+class SmartRemote extends Remote {
+  mute() { this.device.setVolume(0); }       // protected → child use kar sakta
+}
+
+new Remote(new TV());  new SmartRemote(new Speaker());   // mix & match
+```
+
+### Adapter / Bridge / Strategy: shape same, intent alag
+| | Kab | Kyun |
+|---|---|---|
+| **Adapter** | **Baad mein**, cheezein bani hui, fit nahi ho rahi | Mismatch theek karna |
+| **Bridge** | **Pehle se**, design time pe | Do dimensions alag badhein |
+| **Strategy** | Runtime pe **tareeka** badalna | Algorithm swap |
+
+Real world: JDBC / DB drivers (app same, MySQL ↔ Postgres driver), cross-platform UI.
+
+🎤 *"Bridge decouples an abstraction from its implementation so that the two can vary independently."*
+
+---
+
+## 1️⃣3️⃣ Flyweight Pattern (Structural, brief)
+
+### Ek line mein
+Lakhon objects mein jo data **same** hai, use **ek baar** banao aur **share** karo. **Memory bachao.**
+
+### Real life 🌳
+Game mein 1 lakh ped:
+- **Intrinsic (same, shared):** naam, rang, 5 MB texture → `TreeType`
+- **Extrinsic (har ek ka alag):** `(x, y)` → `Tree`
+```
+❌ Bina Flyweight: 1,00,000 × 5 MB = 500 GB 💀
+✅ Flyweight:      3 × 5 MB = 15 MB  +  1 lakh × (x, y)
+```
+WhatsApp mein 😂 500 baar, image memory mein ek hi baar.
+
+### Structure
+```
+ Tree (1 lakh)  ── type ──►  TreeType (sirf 3)   ← flyweight, shared
+ x, y                         Mango / Neem / Gulmohar
+                 TreeFactory: Map → "bana hai? wahi do. Nahi? tabhi banao"
+```
+
+### Code (core): `03-structural/flyweight.ts`
+```ts
+class TreeFactory {
+  private static types: Map<string, TreeType> = new Map();
+  static getType(name: string, color: string, texture: string): TreeType {
+    const key = `${name}-${color}-${texture}`;
+    let type = TreeFactory.types.get(key);
+    if (type === undefined) {
+      type = new TreeType(name, color, texture);
+      TreeFactory.types.set(key, type);
+    }
+    return type;
+  }
+}
+class Tree {
+  private x: number; private y: number;
+  private type: TreeType;                       // 👈 reference, copy nahi
+  draw() { return this.type.draw(this.x, this.y); }   // extrinsic bahar se do
+}
+```
+Output: `🌳 Trees: 100000` | `🎨 TreeType objects: 3` ("Naya TreeType bana" sirf 3 baar print hua)
+
+### ⚠️ Rule: flyweight **immutable** rakho
+Sab ek hi object point karte hain (Reference vs Copy). Ek Mango ka rang badla = **saare 33,334 Mango** badal gaye 😱
+
+### Prototype vs Flyweight
+| Prototype | Flyweight |
+|---|---|
+| Mehenga object **copy** karo | Mehenga object **share** karo |
+| Har copy alag, change kar sakte | Sab same object, **change mat karo** |
+
+Real world: game particles/goliyan/ped, text editor ke characters (font data), string interning, icon cache.
+
+🎤 *"Flyweight minimizes memory by sharing the common (intrinsic) state among many objects, while the unique (extrinsic) state is passed in from outside."*
+
+---
+
 ## 🏁 Structural Summary
 
 | Pattern | Sawal | Real life | Key trick |
@@ -1876,6 +1989,8 @@ Folder ka khud ka size nahi tha (`total = 0`), Box ka khud ka daam hai (packing)
 | **Facade** | System **bahut complex** hai | Swiggy "Place Order" | Ek class, subsystems sahi order mein |
 | **Proxy** | **Access control** chahiye | Security guard | Same interface + forward karun ya nahi |
 | **Composite** | Data **tree** hai | Folders | `children: Component[]` + recursion |
+| **Bridge** | **Do dimensions** alag badh rahe | Remote × Device | `extends` ki jagah field |
+| **Flyweight** | **Lakhon objects**, memory kam | Game ke ped | Shared intrinsic + Map factory |
 
 ```
  Objects jodne hain...
@@ -1884,7 +1999,9 @@ Folder ka khud ka size nahi tha (`total = 0`), Box ka khud ka daam hai (packing)
         ├── same cheez pe extra kaam layer mein?     → Decorator
         ├── bahut saari classes, ek simple button?   → Facade
         ├── beech mein guard / cache / lazy?         → Proxy
-        └── andar ke andar ke andar (tree)?          → Composite
+        ├── andar ke andar ke andar (tree)?          → Composite
+        ├── 2 cheezein alag-alag badhti (A × B)?     → Bridge
+        └── lakhon same-jaise objects, memory?       → Flyweight
 ```
 
 ### 🧠 Self-test (bina upar dekhe)
@@ -2108,10 +2225,12 @@ try {
 | **Facade** | Structural | Complex system ke aage ek simple darwaza | Swiggy "Place Order" / receptionist | Ek class, andar saare subsystems, sahi order mein call |
 | **Proxy** | Structural | Asli object ke aage chowkidaar: cache / permission / lazy | Debit card / security guard | Same interface + `private real` + decide: forward karun ya nahi |
 | **Composite** | Structural | Tree banao, akela aur group same tareeke se | Laptop folders / org chart | `children: Component[]` + har method children pe recursion |
+| **Bridge** | Structural | Do dimensions ko tod ke field se jodo | Remote × TV/Speaker | `protected impl: Interface` field, `extends` nahi |
+| **Flyweight** | Structural | Same data share karo, memory bachao | Game ke 1 lakh ped | Intrinsic shared (Map factory) + extrinsic bahar se |
 
 ---
 
-## ⏭️ Next: Bridge + Flyweight (brief), phir Observer
+## ⏭️ Next: Observer
 
-Structural: Adapter ✅ → Decorator ✅ → Facade ✅ → Proxy ✅ → Composite ✅ → (Bridge, Flyweight brief)
-Phir baaki Behavioral: Observer → Command → State → Chain of Responsibility
+Structural: Adapter ✅ → Decorator ✅ → Facade ✅ → Proxy ✅ → Composite ✅ → Bridge ✅ → Flyweight ✅
+Ab Behavioral: Strategy ✅ → **Observer** → Command → State → Chain of Responsibility

@@ -41,7 +41,9 @@ DesignPatterns/
     ├── decorator.ts              ← Coffee add-ons + Email/SMS/WhatsApp notifier
     ├── facade.ts                 ← Swiggy order/cancel + Movie night
     ├── proxy.ts                  ← Video cache / premium guard / lazy image
-    └── composite.ts              ← File/folder tree + Amazon gift box
+    ├── composite.ts              ← File/folder tree + Amazon gift box
+    ├── bridge.ts                 ← Remote × Device (TV / Speaker)
+    └── flyweight.ts              ← 1 lakh trees, 3 shared TreeTypes
 ```
 
 ---
@@ -77,6 +79,8 @@ DesignPatterns/
 | 13 | Facade | ✅ |
 | 14 | Proxy | ✅ |
 | 15 | Composite | ✅ |
+| 16 | Bridge (brief) | ✅ |
+| 17 | Flyweight (brief) | ✅ |
 
 ---
 
@@ -111,3 +115,4 @@ DesignPatterns/
 - **Lazy field:** `Type | null`, pehli zaroorat pe banao
 - **Proxy stack order = security:** permission wala proxy sabse bahar, warna shared cache se bypass 🚨
 - **Recursion:** base case (leaf) + recursive case (composite children ko saunpe)
+- **Intrinsic vs extrinsic state:** shared (immutable) vs har object ka apna
