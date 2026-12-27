@@ -6,7 +6,7 @@ Har pattern ka code maine khud type kiya hai, homework kiya hai, aur jo galtiyan
 📘 **Poori revision notes:** [`NOTES.md`](./NOTES.md)
 Isme flow diagrams, real-life examples, "meri galtiyan" sections, interview one-liners aur self-test hain.
 
-🌐 **Interactive website:** [`index.html`](./index.html)
+🌐 **Live website:** **https://patterns.avikmukherjee.com** (source: [`index.html`](./index.html))
 Saare 23 GoF patterns (17 detail mein + 6 overview) ek notebook-style page pe. Isme search, flashcards, scenario quiz, "Kaunsa pattern?" helper, confusing jode, revision table aur "revised ✓" tracking hai.
 
 ---
