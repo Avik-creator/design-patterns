@@ -23,11 +23,12 @@
 14. Flyweight (Structural, brief)
 15. 🏁 Structural summary
 16. Observer (Behavioral)
-17. Concept: `this` kya hai?
-18. Concept: Reference vs Copy (shallow/deep, reassign/mutate, defensive copy)
-19. Concept: `throw` vs `console.log`
-20. Node + TypeScript tips
-21. Quick revision table
+17. Command (Behavioral) + undo/redo
+18. Concept: `this` kya hai?
+19. Concept: Reference vs Copy (shallow/deep, reassign/mutate, defensive copy)
+20. Concept: `throw` vs `console.log`
+21. Node + TypeScript tips
+22. Quick revision table
 
 ---
 
@@ -51,7 +52,7 @@ Ye ready-made code nahi hai, ek **soch ka tareeka (template)** hai.
         │                      │                      │
    • Singleton ✅         • Adapter ✅           • Strategy ✅
    • Factory ✅           • Decorator ✅         • Observer ✅
-   • Builder ✅           • Facade ✅            • Command
+   • Builder ✅           • Facade ✅            • Command ✅
    • Prototype ✅         • Proxy ✅             • State
    • Abstract Factory ✅  • Composite ✅         • Chain of Responsibility
                           • Bridge ✅ (brief)
@@ -2154,6 +2155,139 @@ setStock(n: number): void {
 
 ---
 
+## 1️⃣5️⃣ Command Pattern (Behavioral)
+
+### Ek line mein
+Kisi **kaam** ko **object** bana do. Phir store, queue, baad mein chalao, aur **undo** karo.
+
+### Real life 🧾
+**Restaurant:** waiter order **slip** pe likhta hai → slip kitchen ki queue mein → chef banata hai. Waiter ko cooking nahi aati, chef ko pata nahi order kisne liya. Cancel = slip cancel.
+**Ctrl+Z:** har action ek object, stack mein. Undo = upar wala uthao, ulta karo.
+
+### Problem ❌
+```ts
+typeButton.onClick = () => editor.text += "Hello";   // seedha kaam, koi record nahi
+undoButton.onClick = () => { /* pichla kaam kya tha? kya delete hua? 😵 */ };
+```
+
+### Solution ✅: 4 parts
+```
+1. Receiver  → asli kaam karne wala                      (Editor)          👨‍🍳 chef
+2. Command   → execute() + undo(), poori info andar        (Type/Delete)     🧾 slip
+3. Invoker   → chalata hai + history (undo/redo stack)     (CommandManager)  🧑‍💼 waiter
+4. Client    → command banata hai, invoker ko deta hai
+```
+
+### Structure
+```
+  CommandManager (Invoker)            «interface» Command
+  - undoStack / redoStack  ─────────► execute() / undo() / describe()
+  run / undo / redo                       ▲              ▲
+                                     TypeCommand    DeleteCommand
+                                     - words        - removed 👈 undo ke liye yaad
+                                          └──────┬───────┘
+                                                 ▼
+                                         Editor (Receiver)
+```
+
+### Code (core): `02-behavioral/command.ts`
+```ts
+interface Command { execute(): void; undo(): void; describe(): string; }
+
+class DeleteCommand implements Command {
+  private removed: string = "";
+  execute() { this.removed = this.editor.deleteLast(this.count); }   // 👈 kya hataya, save
+  undo()    { this.editor.insert(this.removed); }                    // wapas lagao
+}
+
+class CommandManager {
+  private undoStack: Command[] = [];
+  private redoStack: Command[] = [];
+
+  run(cmd: Command) { cmd.execute(); this.undoStack.push(cmd); this.redoStack = []; }
+  undo() {
+    const cmd = this.undoStack.pop();
+    if (cmd === undefined) return;          // khaali stack guard
+    cmd.undo(); this.redoStack.push(cmd);
+  }
+  redo() {
+    const cmd = this.redoStack.pop();
+    if (cmd === undefined) return;
+    cmd.execute(); this.undoStack.push(cmd);
+  }
+}
+```
+```
+▶️  Type "Hello"             → "Hello"
+▶️  Type " World"            → "Hello World"
+▶️  Delete 3 chars           → "Hello Wo"
+↩️  Undo: Delete 3 chars     → "Hello World"
+↩️  Undo: Type " World"      → "Hello"
+↪️  Redo: Type " World"      → "Hello World"
+▶️  Type "!!!"               → "Hello World!!!"
+⚠️  Redo karne ko kuch nahi
+```
+
+### Flow: do stacks 📚
+```
+                 undoStack              redoStack
+ run Hello       [Hello]                []
+ run World       [Hello, World]         []
+ run Del3        [Hello, World, Del3]   []
+ undo            [Hello, World]         [Del3]
+ undo            [Hello]                [Del3, World]
+ redo            [Hello, World]         [Del3]
+ run !!!         [Hello, World, !!!]    []   👈 naya kaam = redo saaf
+```
+**Stack** = plates ka dher 🍽️: last in, first out (`push` / `pop`).
+
+### 🔑 Undo ka raaz: "yaad rakho"
+Har command undo ki info **khud** rakhta hai (`removed`, `before`). Isiliye Command **object** hai, function nahi: object data yaad rakh sakta hai.
+
+| Undo tareeka | Example | Kab |
+|---|---|---|
+| **Ulta kaam** | Type ↔ `deleteLast` | Ulta kaam exact ho |
+| **Purani state save** | UpperCase → `before` | Info kho jaati ho ("HELLO" → lowercase = "hello" ❌, "Hello" nahi) |
+
+### 🔑 Syntax
+- `str.slice(-3)` aakhri 3 | `str.slice(0, -3)` aakhri 3 chhod ke
+- `arr.pop()` last nikalo, khaali pe `undefined` → guard
+- `str.padEnd(28)` spaces se bharo (seedhi line output)
+- `JSON.stringify(text)` → `\n` ko ek line mein dikhata hai
+
+### Homework 2: MacroCommand 🎬 = Command + Composite 🌳
+```ts
+class MacroCommand implements Command {
+  private commands: Command[];                                        // 👈 andar Commands
+  execute() { for (const c of this.commands) c.execute(); }           // 1, 2, 3
+  undo() {
+    for (let i = this.commands.length - 1; i >= 0; i--) this.commands[i].undo();   // 3, 2, 1
+  }
+}
+```
+Ek Ctrl+Z = poora signature gayab. **Ulta order** kyun? Jo last likha woh end mein hai; seedha undo karte toh `deleteLast(4)` galat text hata deta 💥 (Facade ka start/stop reverse rule.)
+
+### Strategy vs Command
+| Strategy | Command |
+|---|---|
+| "Kaam **kaise** karun?" | "**Kya** kaam karna hai?" |
+| Ek set, wahi chalti rahe | Har kaam naya object, history mein |
+| Undo nahi | Undo / redo / queue / log |
+
+### Real duniya mein
+- Ctrl+Z / Ctrl+Y (VS Code, Photoshop, Figma)
+- **Redux actions** `{ type: "ADD_TODO" }` + DevTools time travel
+- Job queues (BullMQ, SQS): "email bhejo" baad mein
+- Smart home remote, game replay, DB transaction rollback
+
+### 📌 Yaad rakho
+- ✅ **Kab:** undo/redo, queue/schedule, action log/history, button ko asli kaam se alag rakhna
+- ⚠️ **Kab nahi:** simple kaam, koi undo/queue/history nahi: seedha function call
+
+🎤 **Interview:** *"Command encapsulates a request as an object, letting you parameterize, queue, log, and undo operations."*
+
+---
+
 ## 🔹 Concept: `this` kya hai?
 
 ### `this` = "main khud" 🙋
@@ -2357,10 +2491,11 @@ try {
 | **Bridge** | Structural | Do dimensions ko tod ke field se jodo | Remote × TV/Speaker | `protected impl: Interface` field, `extends` nahi |
 | **Flyweight** | Structural | Same data share karo, memory bachao | Game ke 1 lakh ped | Intrinsic shared (Map factory) + extrinsic bahar se |
 | **Observer** | Behavioral | Ek badle, sab subscribers ko khabar | YouTube Subscribe 🔔 | `subscribers[]` + `subscribe/unsubscribe` + loop mein `update()` |
+| **Command** | Behavioral | Kaam ko object banao: undo / redo / queue | Order slip 🧾 / Ctrl+Z | `execute()` + `undo()` + undo/redo stacks, undo info command mein |
 
 ---
 
-## ⏭️ Next: Command
+## ⏭️ Next: State
 
 Structural: Adapter ✅ → Decorator ✅ → Facade ✅ → Proxy ✅ → Composite ✅ → Bridge ✅ → Flyweight ✅
-Behavioral: Strategy ✅ → Observer ✅ → **Command** → State → Chain of Responsibility
+Behavioral: Strategy ✅ → Observer ✅ → Command ✅ → **State** → Chain of Responsibility
