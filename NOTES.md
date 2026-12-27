@@ -27,11 +27,14 @@
 18. State (Behavioral)
 19. Chain of Responsibility (Behavioral) + middleware
 20. 🏁 Behavioral summary
-21. Concept: `this` kya hai?
-22. Concept: Reference vs Copy (shallow/deep, reassign/mutate, defensive copy)
-23. Concept: `throw` vs `console.log`
-24. Node + TypeScript tips
-25. Quick revision table
+21. 🧩 Baaki 6 GoF: Template Method, Iterator, Mediator, Memento, Visitor, Interpreter
+22. 🗺️ Saare 23 patterns + "Kaunsa pattern?" decision guide + confuse hone wale jode
+23. Concept: `this` kya hai?
+24. Concept: Reference vs Copy (shallow/deep, reassign/mutate, defensive copy)
+25. Concept: `throw` vs `console.log`
+26. Node + TypeScript tips
+27. Quick revision table
+28. 🌐 Interactive website (`index.html`)
 
 ---
 
@@ -2553,6 +2556,378 @@ Express/Koa middleware (`next()`), DOM event bubbling (`stopPropagation()`), `tr
 
 ---
 
+# 🧩 BAAKI 6 GoF PATTERNS (quick overview)
+> GoF mein total **23** patterns hain. 17 humne detail mein kiye. Yeh 6 kam use hote hain, par naam aur idea pata hona chahiye (interview mein pooch lete hain). Har ek ka: analogy, problem, chhota code, kab use karein.
+
+| Pattern | Family | Sawaal |
+|---|---|---|
+| Template Method | Behavioral | "Steps ka **order fix** hai, kuch steps alag hain?" |
+| Iterator | Behavioral | "Collection pe **loop** kaise, andar dikhaye bina?" |
+| Mediator | Behavioral | "Sab ek doosre se baat karein, ya **beech wale** se?" |
+| Memento | Behavioral | "State ka **snapshot** save/restore?" |
+| Visitor | Behavioral | "Class badle bina **naya operation**?" |
+| Interpreter | Behavioral | "Chhoti **language/expression** evaluate karni hai?" |
+
+---
+
+## 1️⃣8️⃣ Template Method (Behavioral)
+
+**Analogy ☕:** Chai aur coffee dono mein steps same hain: paani ubaalo → brew karo → cup mein daalo → extras daalo. Sirf "brew" aur "extras" alag hain.
+
+**Problem:** `Chai` aur `Coffee` dono mein poora recipe copy-paste. Order galti se badla (pehle daala, phir ubaala) toh bug.
+
+**Solution:** Parent class mein **ek method** (`make()`) steps ka **order fix** karta hai. Jo steps alag hain, woh `abstract`; child bharta hai.
+
+```ts
+abstract class Beverage {
+  make(): void {                      // 👈 template method: order yahin fix
+    this.boilWater();
+    this.brew();
+    this.pour();
+    if (this.wantsExtras()) this.addExtras();
+  }
+  private boilWater(): void { console.log("💧 Paani ubaala"); }
+  private pour(): void { console.log("☕ Cup mein daala"); }
+  protected abstract brew(): void;     // child bharega
+  protected abstract addExtras(): void;
+  protected wantsExtras(): boolean { return true; }   // 🪝 hook: chahe toh override
+}
+
+class Chai extends Beverage {
+  protected brew(): void { console.log("🍃 Chai patti + adrak"); }
+  protected addExtras(): void { console.log("🥛 Doodh + elaichi"); }
+}
+
+class BlackCoffee extends Beverage {
+  protected brew(): void { console.log("🫘 Coffee powder"); }
+  protected addExtras(): void {}
+  protected wantsExtras(): boolean { return false; }  // extras nahi chahiye
+}
+
+new Chai().make();   // 💧 → 🍃 → ☕ → 🥛
+```
+
+**Hook** = parent mein default wala method (`wantsExtras`), child chahe toh badle.
+
+**Strategy se farak:**
+| Template Method | Strategy |
+|---|---|
+| **Inheritance** (`extends`) | **Composition** (field mein strategy) |
+| Algorithm ke **kuch steps** badlo | **Poora** algorithm badlo |
+| Compile time pe fix | Runtime pe swap |
+
+Factory Method bhi asal mein Template Method ka hi ek case hai (ek step = "object banao").
+
+**Real world:** React class components ka lifecycle (`componentDidMount`), testing frameworks (`beforeEach` → test → `afterEach`), Express ke abstract controllers.
+
+🎤 *"Template Method defines the skeleton of an algorithm in a base class and lets subclasses override specific steps without changing its structure."*
+
+---
+
+## 1️⃣9️⃣ Iterator (Behavioral)
+
+**Analogy 📺:** TV remote ka "next channel" button. Channels andar array mein hain ya linked list mein, tumhe farak nahi padta.
+
+**Problem:** Client ko `playlist.songs[i]` likhna pade toh andar ka structure (array) bahar leak ho gaya. Kal Set ya tree mein badla toh har loop toota.
+
+**Solution:** Collection ek **iterator** de, jo `next()` batata hai. JS/TS mein yeh **built-in** hai: `Symbol.iterator` lagao, `for...of` apne aap chalega.
+
+```ts
+class Playlist implements Iterable<string> {
+  private songs: string[] = [];            // 👈 andar chhupa hai
+  add(song: string): void { this.songs.push(song); }
+
+  [Symbol.iterator](): Iterator<string> {
+    let i = 0;
+    const songs = this.songs;
+    return {
+      next(): IteratorResult<string> {
+        if (i < songs.length) return { value: songs[i++], done: false };
+        return { value: undefined, done: true };   // loop khatam
+      },
+    };
+  }
+}
+
+const pl = new Playlist();
+pl.add("Kesariya"); pl.add("Tum Hi Ho");
+for (const s of pl) console.log("🎵", s);   // 👈 for...of chal gaya!
+```
+
+Shortcut: generator `*[Symbol.iterator]() { yield* this.songs; }`.
+
+**Real world:** `for...of` (Array, Map, Set, string), generators (`function*`), database cursors, pagination ("Load more").
+
+🎤 *"Iterator provides a way to access the elements of a collection sequentially without exposing its underlying representation."*
+
+---
+
+## 2️⃣0️⃣ Mediator (Behavioral)
+
+**Analogy ✈️:** Airport pe planes **aapas mein** baat nahi karte. Sab **control tower** se poochte hain: "land kar sakta hoon?"
+
+**Problem:** 10 planes, har ek doosre 9 ko jaane = 90 connections 🕸️. Naya plane = sabko badlo.
+
+**Solution:** Ek **mediator** (tower). Har object sirf mediator ko jaanta hai. N×N ki jagah N connections.
+
+```ts
+class ControlTower {
+  private runwayFree = true;
+  requestLanding(plane: Plane): void {
+    if (this.runwayFree) {
+      this.runwayFree = false;
+      console.log(`🗼 ${plane.name}: land karo`);
+    } else {
+      console.log(`🗼 ${plane.name}: ruko, runway busy hai`);
+    }
+  }
+  landed(plane: Plane): void {
+    this.runwayFree = true;
+    console.log(`🗼 ${plane.name} utar gaya, runway free`);
+  }
+}
+
+class Plane {
+  name: string;
+  private tower: ControlTower;          // 👈 sirf tower ko jaanta hai, doosre planes ko nahi
+  constructor(name: string, tower: ControlTower) { this.name = name; this.tower = tower; }
+  land(): void { this.tower.requestLanding(this); }
+  done(): void { this.tower.landed(this); }
+}
+
+const tower = new ControlTower();
+const ai = new Plane("AI-101", tower);
+const indigo = new Plane("6E-202", tower);
+ai.land();      // land karo
+indigo.land();  // ruko, busy
+ai.done();
+indigo.land();  // ab land karo
+```
+
+**Observer / Facade se farak:**
+| Mediator | Observer | Facade |
+|---|---|---|
+| Objects **do-taraf** mediator se baat karte hain | Subject **ek-taraf** broadcast karta hai | Subsystems ko facade ka **pata bhi nahi** |
+| Rules mediator mein | Subscribers khud decide | Bas simple darwaza |
+
+⚠️ Dhyan: mediator mein saara logic bhar diya toh woh **God object** ban jaata hai.
+
+**Real world:** WhatsApp group (sab group ko bhejte hain, ek doosre ko nahi), chat room server, form jahan ek field doosre ko enable/disable kare, Redux store.
+
+🎤 *"Mediator defines an object that encapsulates how a set of objects interact, promoting loose coupling by keeping objects from referring to each other directly."*
+
+---
+
+## 2️⃣1️⃣ Memento (Behavioral)
+
+**Analogy 🎮:** Game ka **save point**. Boss se haar gaye? Last save pe wapas.
+
+**Problem:** Undo ke liye object ki state bahar save karni hai, par `private` fields bahar dikhane se encapsulation toot jaata hai.
+
+**Solution:** Object **khud** apna snapshot (memento) banaye aur khud hi restore kare. Bahar wala (caretaker) sirf snapshot **sambhalta** hai, andar jhaankta nahi.
+
+```
+Originator (Game)   → save() / restore()   snapshot banata/padhta hai
+Memento (Snapshot)  → readonly, frozen      sirf data
+Caretaker (saves[]) → push/pop              sirf rakhta hai, chhedta nahi
+```
+
+```ts
+interface GameSnapshot { readonly level: number; readonly health: number; }
+
+class Game {
+  private level = 1;
+  private health = 100;
+  play(): void { this.level++; this.health -= 40; }
+  save(): GameSnapshot {
+    return Object.freeze({ level: this.level, health: this.health });  // 👈 copy + freeze
+  }
+  restore(s: GameSnapshot): void { this.level = s.level; this.health = s.health; }
+}
+
+const game = new Game();
+const saves: GameSnapshot[] = [];   // caretaker
+game.play();                         // Level 2, health 60
+saves.push(game.save());             // 💾
+game.play(); game.play();            // Level 4, health -20 💀
+game.restore(saves.pop()!);          // ⏪ Level 2, health 60
+```
+
+**Command se rishta:** Command ka undo ka "doosra tareeka" (purani state save karo) yahi hai. `UpperCaseCommand` ka `before` ek chhota memento tha!
+
+⚠️ Bade objects ka baar-baar snapshot = memory zyada. Tab sirf **badlav** (diff) save karo.
+
+**Real world:** Ctrl+Z, game save, browser back/forward state, Redux DevTools time travel, Git commits (repo ka snapshot), form drafts.
+
+🎤 *"Memento captures and externalizes an object's internal state without violating encapsulation, so the object can be restored to that state later."*
+
+---
+
+## 2️⃣2️⃣ Visitor (Behavioral)
+
+**Analogy 🧾:** Tax inspector ghar-ghar jaata hai. Har ghar (dukaan, factory) ka tax alag tareeke se calculate karta hai. Ghar wale ko apni class badalni nahi padti, bas inspector ko andar aane do (`accept`).
+
+**Problem:** Cart mein `Book`, `Phone`. Aaj GST chahiye, kal shipping, parso discount. Har baar har class mein naya method = classes phool jaati hain.
+
+**Solution:** Har naya operation ek **Visitor** class. Items mein sirf ek method: `accept(visitor)`, jo `visitor.visitBook(this)` call karta hai (**double dispatch**: item ka type + visitor ka type, dono milke decide).
+
+```ts
+interface CartVisitor {
+  visitBook(b: Book): number;
+  visitPhone(p: Phone): number;
+}
+interface CartItem { accept(v: CartVisitor): number; }
+
+class Book implements CartItem {
+  price: number;
+  constructor(price: number) { this.price = price; }
+  accept(v: CartVisitor): number { return v.visitBook(this); }   // 👈 "main Book hoon"
+}
+class Phone implements CartItem {
+  price: number;
+  constructor(price: number) { this.price = price; }
+  accept(v: CartVisitor): number { return v.visitPhone(this); }
+}
+
+// Naya operation = nayi visitor class, items ZERO change ✅
+class GstVisitor implements CartVisitor {
+  visitBook(b: Book): number { return 0; }                // books pe GST nahi
+  visitPhone(p: Phone): number { return p.price * 0.18; }
+}
+class ShippingVisitor implements CartVisitor {
+  visitBook(b: Book): number { return 40; }
+  visitPhone(p: Phone): number { return 0; }              // phone free delivery
+}
+
+const cart: CartItem[] = [new Book(500), new Phone(20000)];
+let gst = 0;
+for (const item of cart) gst += item.accept(new GstVisitor());   // ₹3600
+```
+
+**Trade-off** (Abstract Factory jaisa ulta-seedha):
+| Naya **operation** (Discount) | Naya **item type** (Laptop) |
+|---|---|
+| Easy ✅ nayi visitor class | Mehnga ⚠️ **har** visitor mein `visitLaptop()` |
+
+Isliye Visitor tab lo jab item types **fix** hon aur operations badhte rahein.
+
+**Real world:** Compilers / TypeScript AST (type-check, minify, format = alag visitors), Babel plugins, ESLint rules, document export (PDF/HTML).
+
+🎤 *"Visitor lets you add new operations to a class hierarchy without changing the classes, by moving the operation into a separate visitor object."*
+
+---
+
+## 2️⃣3️⃣ Interpreter (Behavioral)
+
+**Analogy 🧮:** Calculator `2 + 3 × 4` ko ek **tree** banata hai, phir neeche se upar solve karta hai.
+
+**Problem:** Ek chhoti language / rules evaluate karne hain (math expression, search filter, discount rules).
+
+**Solution:** Grammar ka har rule ek class. Har class mein `interpret()`. Expression = in classes ka **tree** (yeh Composite jaisa hi hai!).
+
+```
+        Add
+       /    \
+    Num(2)  Multiply
+            /      \
+         Num(3)   Num(4)       → 2 + (3 × 4) = 14
+```
+
+```ts
+interface Expression { interpret(): number; }
+
+class Num implements Expression {          // leaf (Composite ka Leaf)
+  private value: number;
+  constructor(value: number) { this.value = value; }
+  interpret(): number { return this.value; }
+}
+
+class Add implements Expression {          // rule (Composite ka Composite)
+  private left: Expression;
+  private right: Expression;
+  constructor(left: Expression, right: Expression) { this.left = left; this.right = right; }
+  interpret(): number { return this.left.interpret() + this.right.interpret(); }   // recursion
+}
+
+class Multiply implements Expression {
+  private left: Expression;
+  private right: Expression;
+  constructor(left: Expression, right: Expression) { this.left = left; this.right = right; }
+  interpret(): number { return this.left.interpret() * this.right.interpret(); }
+}
+
+const expr = new Add(new Num(2), new Multiply(new Num(3), new Num(4)));
+console.log(expr.interpret());   // 14
+```
+
+⚠️ Bahut rare. Badi grammar ke liye parser libraries / tools use karo, haath se classes nahi.
+
+**Real world:** Regex engine, SQL parser, spreadsheet formulas (`=SUM(A1:A5)`), template engines (`{{name}}`), feature-flag rules.
+
+🎤 *"Interpreter defines a grammar as a class hierarchy and interprets sentences of that language by evaluating a tree of those classes."*
+
+---
+
+## 🗺️ Saare 23 GoF patterns: ek nazar
+
+```
+🏗️ CREATIONAL (5)        🔌 STRUCTURAL (7)        🎭 BEHAVIORAL (11)
+   Singleton ✅            Adapter ✅               Strategy ✅        Template Method 👀
+   Factory Method ✅       Decorator ✅             Observer ✅        Iterator 👀
+   Abstract Factory ✅     Facade ✅                Command ✅         Mediator 👀
+   Builder ✅              Proxy ✅                 State ✅           Memento 👀
+   Prototype ✅            Composite ✅             Chain of Resp. ✅  Visitor 👀
+                           Bridge ✅                                   Interpreter 👀
+                           Flyweight ✅
+✅ = detail + code + homework     👀 = overview
+```
+
+### 🤔 Kaunsa pattern? (decision guide)
+```
+Object BANANA hai?
+  ├─ Sirf ek hi chahiye ............................ Singleton
+  ├─ Kaunsa banana hai, runtime pe decide ......... Factory Method
+  ├─ Matching family/set chahiye .................. Abstract Factory
+  ├─ Bahut saare optional parts, step by step ..... Builder
+  └─ Existing ki copy se ........................... Prototype
+
+Objects ko JODNA hai?
+  ├─ Interface match nahi karta ................... Adapter
+  ├─ Runtime pe feature layer jodni hai ........... Decorator
+  ├─ Complex system ke aage simple darwaza ........ Facade
+  ├─ Access control / cache / lazy ................ Proxy
+  ├─ Tree (part-whole) ............................ Composite
+  ├─ Do dimensions alag-alag badhein .............. Bridge
+  └─ Lakhon similar objects, memory bachani ....... Flyweight
+
+Objects ka BEHAVIOUR / baat-cheet?
+  ├─ Algorithm runtime pe swap .................... Strategy
+  ├─ Steps ka order fix, kuch steps alag .......... Template Method
+  ├─ Ek badle, sabko khabar ....................... Observer
+  ├─ Kaam ko object banao (undo/queue) ............ Command
+  ├─ State ke hisaab se behaviour ................. State
+  ├─ Kaun handle karega, pata nahi ................ Chain of Responsibility
+  ├─ Collection pe loop ........................... Iterator
+  ├─ Sab ek beech wale se baat karein ............. Mediator
+  ├─ Snapshot save/restore ........................ Memento
+  ├─ Class badle bina naya operation .............. Visitor
+  └─ Chhoti language evaluate ..................... Interpreter
+```
+
+### 🔗 Pattern ke rishte (confuse hone wale jode)
+| Jodi | Farak |
+|---|---|
+| State vs Strategy | Agli state **state khud** chune / strategy **client** chune |
+| Strategy vs Template Method | Composition, poora algo / Inheritance, kuch steps |
+| Decorator vs Proxy | Feature **jodna** / access **control** |
+| Decorator vs Chain | Hamesha aage / **ruk** sakta hai |
+| Adapter vs Facade | 1 class, interface **badla** / bahut classes, **naya simple** interface |
+| Composite vs Interpreter | Interpreter = Composite tree + `interpret()` |
+| Command vs Memento | Memento = Command undo ka "state save" wala tareeka |
+| Observer vs Mediator | Ek-taraf broadcast / do-taraf beech wala |
+
+---
+
 ## 🔹 Concept: `this` kya hai?
 
 ### `this` = "main khud" 🙋
@@ -2759,6 +3134,18 @@ try {
 | **Command** | Behavioral | Kaam ko object banao: undo / redo / queue | Order slip 🧾 / Ctrl+Z | `execute()` + `undo()` + undo/redo stacks, undo info command mein |
 | **State** | Behavioral | State ke hisaab se behaviour badle, if-else jungle khatam | Swiggy order status / traffic light | Har state ek class + `context.setState()` state khud kare |
 | **Chain of Responsibility** | Behavioral | Request chain mein aage pass, jo le sake woh handle kare | Customer care bot → agent → manager / Express middleware | `nextHandler` + `setNext()` return agla + `super.handle()` ya `return` |
+| **Template Method** 👀 | Behavioral | Steps ka order parent mein fix, kuch steps child bhare | Chai / coffee recipe | `abstract` steps + ek `make()` jo order chalaye + hook |
+| **Iterator** 👀 | Behavioral | Collection pe loop, andar chhupa ke | TV remote "next channel" | `[Symbol.iterator]()` + `next()` → `for...of` |
+| **Mediator** 👀 | Behavioral | Sab beech wale se baat karein, ek doosre se nahi | Airport control tower | Objects sirf mediator ko jaanein |
+| **Memento** 👀 | Behavioral | State ka snapshot save/restore | Game save point | `save()` frozen copy + `restore()` + caretaker stack |
+| **Visitor** 👀 | Behavioral | Class badle bina naya operation | Tax inspector | `accept(v)` → `v.visitX(this)` (double dispatch) |
+| **Interpreter** 👀 | Behavioral | Chhoti language ko tree bana ke evaluate | Calculator `2 + 3 × 4` | Har rule ek class + `interpret()` recursion |
+
+---
+
+## 🌐 Interactive website
+
+Repo ke root mein **`index.html`**: saare 23 patterns, search, flashcards, quiz, "Kaunsa pattern?" helper, aur revised ✅ tracking. Browser mein seedha kholo, ya GitHub Pages pe chalao (README mein steps).
 
 ---
 
@@ -2767,5 +3154,6 @@ try {
 Creational: Singleton ✅ → Factory ✅ → Builder ✅ → Prototype ✅ → Abstract Factory ✅
 Structural: Adapter ✅ → Decorator ✅ → Facade ✅ → Proxy ✅ → Composite ✅ → Bridge ✅ → Flyweight ✅
 Behavioral: Strategy ✅ → Observer ✅ → Command ✅ → State ✅ → Chain of Responsibility ✅
+Overview: Template Method 👀 · Iterator 👀 · Mediator 👀 · Memento 👀 · Visitor 👀 · Interpreter 👀
 
-⏭️ Optional: baaki GoF patterns ka overview (Template Method, Iterator, Mediator, Memento, Visitor, Interpreter)
+**Saare 23 GoF patterns cover ho gaye** 🎉

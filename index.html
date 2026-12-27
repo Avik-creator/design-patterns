@@ -1,0 +1,1943 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design Patterns ki copy: 23 GoF patterns, Hinglish mein</title>
+<meta name="description" content="Saare 23 GoF design patterns, TypeScript code aur desi examples ke saath, Hinglish mein. Flashcards, quiz aur 'Kaunsa pattern?' helper.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f7f9fb;
+    --paper-2: #edf2f7;
+    --rule: #d9e5f0;
+    --margin: #e04f5f;
+    --ink: #2340a0;
+    --graphite: #23262e;
+    --pencil: #5d6472;
+    --highlight: #fff07a;
+    --c: #2340a0;   /* creational: neeli ink */
+    --s: #13795b;   /* structural: hari ink */
+    --b: #8a3fa0;   /* behavioral: baingani ink */
+    --hand: "Kalam", "Comic Sans MS", cursive;
+    --body: "Atkinson Hyperlegible", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+    --line: 28px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 16px; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--graphite);
+    font: 17px/var(--line) var(--body);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--ink); text-underline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 3px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  code { font-family: var(--mono); font-size: .86em; background: var(--paper-2); padding: 1px 5px; border-radius: 3px; }
+  .skip { position: absolute; left: -999px; top: 8px; background: var(--ink); color: #fff; padding: 8px 12px; z-index: 10; }
+  .skip:focus { left: 8px; }
+
+  /* ---------- layout: index page + copy page ---------- */
+  .app { display: grid; grid-template-columns: 320px minmax(0, 1fr); min-height: 100vh; }
+  .index {
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    background: #fff; border-right: 1px solid var(--rule);
+    display: flex; flex-direction: column;
+  }
+  .index-head { padding: 22px 20px 12px; border-bottom: 2px solid var(--margin); }
+  .brand { font-family: var(--hand); font-weight: 700; font-size: 26px; line-height: 1.1; color: var(--ink); text-decoration: none; display: block; }
+  .brand small { display: block; font-family: var(--body); font-weight: 400; font-size: 13px; color: var(--pencil); margin-top: 4px; line-height: 1.4; }
+  .search { margin-top: 14px; position: relative; }
+  .search input {
+    width: 100%; font: inherit; font-size: 15px; padding: 7px 10px 7px 32px;
+    border: 1px solid var(--rule); border-radius: 6px; background: var(--paper);
+  }
+  .search svg { position: absolute; left: 9px; top: 10px; }
+  .search kbd { position: absolute; right: 8px; top: 7px; font: 12px var(--mono); color: var(--pencil); border: 1px solid var(--rule); border-radius: 4px; padding: 0 5px; background: #fff; }
+  .fams { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .fam-btn {
+    border: 1px solid var(--rule); background: #fff; border-radius: 999px; padding: 2px 10px; font-size: 13px;
+  }
+  .fam-btn[aria-pressed="true"] { background: var(--graphite); color: #fff; border-color: var(--graphite); }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-bottom: 1px solid var(--rule); }
+  .modes a {
+    text-decoration: none; color: var(--graphite); font-size: 14px; padding: 9px 20px;
+    border-top: 1px solid var(--rule); display: flex; gap: 8px; align-items: center;
+  }
+  .modes a:nth-child(odd) { border-right: 1px solid var(--rule); }
+  .modes a[aria-current="page"] { background: var(--highlight); }
+  .toc { list-style: none; margin: 0; padding: 0 0 24px; }
+  .toc-group { font-family: var(--hand); font-size: 19px; padding: 14px 20px 2px; }
+  .toc-group.c { color: var(--c); } .toc-group.s { color: var(--s); } .toc-group.b { color: var(--b); }
+  .toc a {
+    display: grid; grid-template-columns: 30px 1fr 20px; align-items: center;
+    padding: 3px 20px; text-decoration: none; color: var(--graphite); font-size: 15px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .toc a:hover { background: var(--paper); }
+  .toc a[aria-current="page"] { background: var(--highlight); }
+  .toc .no { font-family: var(--hand); color: var(--margin); font-size: 15px; }
+  .toc .peek { font-size: 12px; color: var(--pencil); margin-left: 6px; }
+  .toc .tick { color: var(--s); font-weight: 700; text-align: right; }
+  .toc-empty { padding: 16px 20px; color: var(--pencil); font-size: 14px; }
+  .menu-btn { display: none; }
+
+  .page { position: relative; min-width: 0; }
+  .page::before { /* laal margin line */
+    content: ""; position: absolute; top: 0; bottom: 0; left: 72px; width: 2px; background: var(--margin); opacity: .55;
+  }
+  .sheet { max-width: 860px; padding: 40px 48px 96px 112px; }
+
+  /* ---------- home ---------- */
+  .hero {
+    background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--line) * 2 - 1px), var(--rule) calc(var(--line) * 2 - 1px), var(--rule) calc(var(--line) * 2));
+    padding: 8px 0 28px;
+  }
+  .hero h1 {
+    font-family: var(--hand); font-weight: 700; color: var(--ink);
+    font-size: clamp(40px, 6vw, 68px); line-height: 56px; margin: 0 0 12px; letter-spacing: -.5px;
+  }
+  .hero p { font-size: 19px; line-height: var(--line); max-width: 60ch; margin: 0 0 var(--line); }
+  .hero .stamp { font-family: var(--hand); font-size: 22px; color: var(--margin); transform: rotate(-3deg); display: inline-block; }
+  .progress { display: flex; align-items: center; gap: 14px; margin: 4px 0 0; font-size: 15px; color: var(--pencil); }
+  .bar { flex: 0 1 260px; height: 10px; background: #fff; border: 1px solid var(--rule); border-radius: 999px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--s); width: 0; transition: width .4s; }
+
+  .families { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; margin: 36px 0 8px; }
+  .family h2 { font-family: var(--hand); font-size: 28px; margin: 0; line-height: 1.2; }
+  .family p { margin: 2px 0 10px; color: var(--pencil); font-size: 15px; line-height: 22px; }
+  .family.c h2 { color: var(--c); } .family.s h2 { color: var(--s); } .family.b h2 { color: var(--b); }
+  .family ol { list-style: none; padding: 0; margin: 0; }
+  .family li a { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px dashed var(--rule); text-decoration: none; color: var(--graphite); }
+  .family li a:hover span:first-child { background: var(--highlight); }
+  .family li a > span:first-child { white-space: nowrap; }
+  .family li .meta { color: var(--pencil); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .family li .meta.done { color: var(--s); font-weight: 700; }
+
+  .tools { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px 28px; margin-top: 44px; }
+  .tool { text-decoration: none; color: var(--graphite); display: block; padding: 12px 0; border-top: 2px solid var(--graphite); }
+  .tool strong { font-family: var(--hand); font-size: 24px; color: var(--ink); display: block; line-height: 1.3; }
+  .tool span { font-size: 15px; color: var(--pencil); line-height: 22px; display: block; }
+  .tool:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+  .section-title { font-family: var(--hand); font-size: 30px; color: var(--graphite); margin: 52px 0 6px; line-height: 1.2; }
+
+  /* ---------- pattern page ---------- */
+  .crumb { font-size: 14px; color: var(--pencil); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .crumb .fam { font-weight: 700; }
+  .crumb .fam.c { color: var(--c); } .crumb .fam.s { color: var(--s); } .crumb .fam.b { color: var(--b); }
+  .chip { font-size: 12px; border: 1px solid var(--rule); border-radius: 999px; padding: 0 8px; background: #fff; }
+  .p-no { position: absolute; left: 14px; width: 52px; text-align: center; font-family: var(--hand); font-size: 34px; color: var(--margin); line-height: 1; margin-top: 18px; }
+  .p-title { margin: 8px 0 6px; font-family: var(--hand); font-weight: 700; font-size: clamp(38px, 5.5vw, 58px); line-height: 1.15; color: var(--graphite); }
+  .p-title .hl { position: relative; z-index: 0; padding: 0 6px; }
+  .p-title .hl::before {
+    content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 52%; height: 42%;
+    background: var(--highlight); border-radius: 2px 8px 3px 10px; transform: rotate(-1deg);
+    transform-origin: left center; animation: swipe .6s .1s cubic-bezier(.2,.7,.2,1) both;
+  }
+  @keyframes swipe { from { transform: rotate(-1deg) scaleX(0); } to { transform: rotate(-1deg) scaleX(1); } }
+  .p-line { font-size: 21px; line-height: 30px; margin: 0 0 var(--line); max-width: 54ch; }
+
+  .analogy {
+    background: var(--highlight); padding: 14px 18px 16px; margin: 0 0 32px; max-width: 560px;
+    font-family: var(--hand); font-size: 20px; line-height: 28px; color: #3b3510;
+    transform: rotate(-.6deg); box-shadow: 0 1px 0 rgba(60,50,0,.15), 0 8px 18px -12px rgba(60,50,0,.45);
+  }
+  .analogy b { display: block; font-size: 16px; color: #6b6020; font-weight: 700; }
+
+  .p-section { margin: 34px 0 0; }
+  .p-section h2 { font-family: var(--hand); font-size: 27px; font-weight: 700; margin: 0 0 8px; line-height: 1.2; color: var(--ink); }
+  .p-section p, .p-section li { max-width: 68ch; }
+  .p-section ul { padding-left: 22px; margin: 0; }
+  .p-section li { margin: 2px 0; }
+  .p-section li::marker { color: var(--margin); }
+  .when { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .when h3 { font-size: 16px; margin: 0 0 4px; }
+  .when .yes h3 { color: var(--s); } .when .no h3 { color: var(--margin); }
+
+  pre.diagram, .code-wrap pre {
+    margin: 0; overflow-x: auto; font: 14px/22px var(--mono); tab-size: 2;
+  }
+  p code, li code, td code { overflow-wrap: anywhere; }
+  pre code { background: none; padding: 0; font-size: inherit; border-radius: 0; }
+  code, pre { font-variant-ligatures: none; }
+  pre.diagram { background: #fff; border: 1px dashed #b9c9da; border-radius: 6px; padding: 14px 16px; color: var(--graphite); }
+  .code-wrap { position: relative; background: #fbfcfe; border: 1px solid var(--rule); border-left: 4px solid var(--ink); border-radius: 4px 8px 8px 4px; }
+  .code-wrap pre { padding: 16px 18px; }
+  .code-head { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px 6px 16px; border-bottom: 1px solid var(--rule); font-size: 13px; color: var(--pencil); }
+  .code-head a { font-size: 13px; }
+  .copy { border: 1px solid var(--rule); background: #fff; border-radius: 5px; padding: 1px 10px; font-size: 13px; }
+  .tk-k { color: #8a3fa0; font-weight: 600; } .tk-s { color: #13795b; } .tk-c { color: #7a808c; font-style: italic; }
+  .tk-n { color: #c2410c; } .tk-t { color: #2340a0; }
+
+  .galti { border-left: 3px solid var(--margin); padding: 4px 0 4px 16px; }
+  .galti li { margin-bottom: 8px; }
+  .interview { font-size: 19px; line-height: 30px; font-style: italic; max-width: 62ch; border-left: 3px solid var(--graphite); padding-left: 16px; margin: 0; }
+  .p-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 40px; padding-top: 18px; border-top: 2px solid var(--graphite); }
+  .btn { border: 2px solid var(--graphite); background: #fff; border-radius: 8px; padding: 6px 14px; font-weight: 700; font-size: 15px; text-decoration: none; color: var(--graphite); display: inline-flex; gap: 8px; align-items: center; }
+  .btn.primary { background: var(--graphite); color: #fff; }
+  .btn.done { background: var(--s); border-color: var(--s); color: #fff; }
+  .pager { display: flex; justify-content: space-between; gap: 16px; margin-top: 28px; font-size: 15px; }
+  .pager a { text-decoration: none; max-width: 48%; }
+  .pager small { display: block; color: var(--pencil); }
+
+  table.rev { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 22px; }
+  table.rev th, table.rev td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--rule); }
+  table.rev th { font-family: var(--hand); font-size: 18px; color: var(--ink); border-bottom: 2px solid var(--ink); font-weight: 700; }
+  table.rev td:first-child a { font-weight: 700; text-decoration: none; }
+  .table-scroll { overflow-x: auto; margin-top: 16px; }
+
+  /* ---------- flashcards ---------- */
+  .card-stage { margin-top: 24px; max-width: 620px; perspective: 1400px; }
+  .flash {
+    width: 100%; min-height: 300px; position: relative; border: 0; padding: 0; background: none; text-align: left;
+    transform-style: preserve-3d; transition: transform .5s cubic-bezier(.2,.7,.2,1);
+  }
+  .flash.flipped { transform: rotateY(180deg); }
+  .face {
+    position: absolute; inset: 0; backface-visibility: hidden; padding: 26px 30px; border-radius: 6px;
+    background: #fff; border: 1px solid var(--rule);
+    background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 35px, var(--rule) 35px, var(--rule) 36px);
+    box-shadow: 0 14px 30px -22px rgba(20,30,60,.5);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .face.back { transform: rotateY(180deg); }
+  .face .q { font-size: 21px; line-height: 32px; }
+  .face .hand { font-family: var(--hand); font-size: 22px; line-height: 30px; color: var(--ink); }
+  .face .ans { font-family: var(--hand); font-weight: 700; font-size: 42px; line-height: 1.1; }
+  .face .hint { margin-top: auto; font-size: 13px; color: var(--pencil); }
+  .card-ctrl { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; align-items: center; }
+  .count { font-family: var(--hand); font-size: 20px; color: var(--margin); margin-left: auto; }
+
+  /* ---------- quiz & kaunsa ---------- */
+  .quiz-q { font-size: 22px; line-height: 32px; margin: 26px 0 16px; max-width: 46ch; }
+  .opts { display: grid; gap: 10px; max-width: 520px; }
+  .opt { text-align: left; border: 2px solid var(--graphite); background: #fff; border-radius: 8px; padding: 9px 14px; font-size: 17px; }
+  .opt:hover:not(:disabled) { background: var(--paper-2); }
+  .opt.right { background: #dff3ea; border-color: var(--s); }
+  .opt.wrong { background: #fde3e6; border-color: var(--margin); text-decoration: line-through; }
+  .opt:disabled { cursor: default; }
+  .feedback { margin-top: 16px; max-width: 60ch; min-height: 56px; }
+  .score { font-family: var(--hand); font-size: 26px; color: var(--margin); }
+  .steps { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; color: var(--pencil); margin-top: 8px; }
+  .steps button { border: 0; background: none; color: var(--ink); text-decoration: underline; padding: 0; font-size: 14px; }
+  .result { margin-top: 24px; padding: 18px 20px; background: #fff; border: 2px solid var(--graphite); border-radius: 10px; max-width: 560px; }
+  .result .ans { font-family: var(--hand); font-weight: 700; font-size: 36px; line-height: 1.2; }
+
+  .page-intro { font-size: 18px; max-width: 62ch; margin: 6px 0 0; }
+  .view-title { font-family: var(--hand); font-weight: 700; font-size: clamp(36px, 5vw, 52px); color: var(--ink); margin: 6px 0 4px; line-height: 1.15; }
+
+  footer { margin-top: 72px; font-size: 14px; color: var(--pencil); border-top: 1px solid var(--rule); padding-top: 14px; }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 960px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+    .index { position: fixed; inset: 0 auto 0 0; width: min(340px, 88vw); z-index: 5; transform: translateX(-100%); transition: transform .25s; box-shadow: 0 0 40px rgba(0,0,0,.2); }
+    .index.open { transform: none; }
+    .menu-btn {
+      display: inline-flex; position: sticky; top: 0; z-index: 4; width: 100%; gap: 10px; align-items: center;
+      background: #fff; border: 0; border-bottom: 1px solid var(--rule); padding: 10px 16px; font-family: var(--hand); font-size: 20px; color: var(--ink);
+    }
+    .page::before { left: 30px; }
+    .sheet { padding: 24px 20px 80px 48px; }
+    .p-no { left: 0; width: 30px; font-size: 24px; }
+    .families { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  }
+  @media (max-width: 600px) {
+    .tools, .when { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .hero h1 { line-height: 1.1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Seedha content pe jao</a>
+<div class="app">
+  <nav class="index" id="index" aria-label="Patterns ki list">
+    <div class="index-head">
+      <a class="brand" href="#/">Design Patterns ki copy<small>23 GoF patterns · TypeScript · Hinglish</small></a>
+      <div class="search">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5d6472" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Pattern ya example dhoondo" aria-label="Patterns dhoondo" autocomplete="off">
+        <kbd aria-hidden="true">/</kbd>
+      </div>
+      <div class="fams" role="group" aria-label="Family filter">
+        <button class="fam-btn" data-fam="all" aria-pressed="true">Sab</button>
+        <button class="fam-btn" data-fam="c" aria-pressed="false">Creational</button>
+        <button class="fam-btn" data-fam="s" aria-pressed="false">Structural</button>
+        <button class="fam-btn" data-fam="b" aria-pressed="false">Behavioral</button>
+      </div>
+    </div>
+    <div class="modes">
+      <a href="#/cards" data-route="cards">🃏 Flashcards</a>
+      <a href="#/quiz" data-route="quiz">📝 Quiz</a>
+      <a href="#/kaunsa" data-route="kaunsa">🤔 Kaunsa pattern?</a>
+      <a href="#/compare" data-route="compare">⚖️ Confusing jode</a>
+      <a href="#/table" data-route="table">📋 Revision table</a>
+      <a href="#/" data-route="home">🏠 Home</a>
+    </div>
+    <ul class="toc" id="toc"></ul>
+  </nav>
+
+  <div class="page">
+    <button class="menu-btn" id="menuBtn" aria-controls="index" aria-expanded="false">☰ Index</button>
+    <main class="sheet" id="main" tabindex="-1"></main>
+  </div>
+</div>
+
+<!-- ======================= CODE + DIAGRAMS (plain text) ======================= -->
+<script type="text/plain" data-code="singleton">
+class Database {
+  private static instance: Database | null = null;
+
+  private constructor() {           // 👈 bahar se `new Database()` nahi ho sakta
+    console.log("🔌 DB connect hua (sirf ek baar)");
+  }
+
+  static getInstance(): Database {
+    if (Database.instance === null) {
+      Database.instance = new Database();   // pehli baar hi banega
+    }
+    return Database.instance;               // baaki sab ko wahi wala
+  }
+
+  query(sql: string): void {
+    console.log("▶️", sql);
+  }
+}
+
+const db1 = Database.getInstance();
+const db2 = Database.getInstance();
+console.log(db1 === db2);   // true ✅ dono same object
+// new Database();          // ❌ laal line: constructor private hai
+</script>
+<script type="text/plain" data-diagram="singleton">
+  Database.getInstance() ──► instance null hai? ──haan──► new Database() ──┐
+                                   │                                       │
+                                  nahi                                     ▼
+                                   └──────────────► wahi purana instance return
+</script>
+
+<script type="text/plain" data-code="factory">
+type Channel = "email" | "sms" | "whatsapp";
+
+interface Notification {
+  send(to: string, message: string): void;
+}
+
+class EmailNotification implements Notification {
+  send(to: string, message: string): void { console.log(`📧 ${to}: ${message}`); }
+}
+class SMSNotification implements Notification {
+  send(to: string, message: string): void { console.log(`📱 ${to}: ${message}`); }
+}
+class WhatsAppNotification implements Notification {
+  send(to: string, message: string): void { console.log(`💬 ${to}: ${message}`); }
+}
+
+// 🏭 Simple Factory: `switch` sirf EK jagah
+class NotificationFactory {
+  static create(channel: Channel): Notification {
+    switch (channel) {
+      case "email": return new EmailNotification();
+      case "sms": return new SMSNotification();
+      case "whatsapp": return new WhatsAppNotification();
+    }
+  }
+}
+
+NotificationFactory.create("whatsapp").send("Rahul", "Order placed ✅");
+
+// 🧒 Factory Method: parent flow fix, child decide kare KAUNSA object
+abstract class Notifier {
+  protected abstract createNotification(): Notification;
+  notify(to: string, message: string): void {
+    const n = this.createNotification();   // 👈 child batayega
+    n.send(to, message);
+  }
+}
+class EmailNotifier extends Notifier {
+  protected createNotification(): Notification { return new EmailNotification(); }
+}
+</script>
+
+<script type="text/plain" data-code="builder">
+class Pizza {
+  size: string; crust: string; cheese: boolean; toppings: string[];
+  constructor(builder: PizzaBuilder) {
+    this.size = builder.size;
+    this.crust = builder.crust;
+    this.cheese = builder.cheese;
+    this.toppings = builder.toppings;
+  }
+}
+
+class PizzaBuilder {
+  size: string;
+  crust = "regular";
+  cheese = false;
+  toppings: string[] = [];
+
+  constructor(size: string) { this.size = size; }   // zaroori cheez constructor mein
+
+  setCrust(crust: string): this { this.crust = crust; return this; }   // 👈 return this = chaining
+  addCheese(): this { this.cheese = true; return this; }
+  addTopping(topping: string): this { this.toppings.push(topping); return this; }
+
+  makeVeg(): this {                       // shortcut bhi asli method reuse kare
+    return this.addTopping("paneer").addTopping("onion").addTopping("capsicum");
+  }
+
+  build(): Pizza {
+    if (this.toppings.length > 5) throw new Error("5 se zyada toppings nahi 🍕");
+    return new Pizza(this);               // validation build() mein
+  }
+}
+
+const pizza = new PizzaBuilder("large")
+  .setCrust("cheese burst")
+  .addCheese()
+  .makeVeg()
+  .build();
+</script>
+
+<script type="text/plain" data-code="prototype">
+interface Prototype<T> {
+  clone(): T;
+}
+
+class InvitationCard implements Prototype<InvitationCard> {
+  guestName: string;
+  events: string[];
+  venue: { name: string; city: string };
+
+  constructor(guestName: string, events: string[], venue: { name: string; city: string }) {
+    this.guestName = guestName;
+    this.events = [...events];        // 👈 defensive copy: bahar wala array share nahi
+    this.venue = { ...venue };
+  }
+
+  clone(): InvitationCard {
+    // deep copy: andar ke array/object bhi naye
+    return new InvitationCard(this.guestName, [...this.events], { ...this.venue });
+  }
+}
+
+const template = new InvitationCard("", ["Haldi", "Mehendi", "Shaadi"], { name: "Taj", city: "Delhi" });
+
+const card1 = template.clone();
+card1.guestName = "Rahul";
+const card2 = template.clone();
+card2.venue.city = "Kolkata";         // ✅ MUTATE karke test karo
+console.log(template.venue.city);     // "Delhi": template safe hai
+</script>
+
+<script type="text/plain" data-code="abstract">
+interface Button { render(): void; }
+interface Input { render(): void; }
+
+class LightButton implements Button { render(): void { console.log("⬜ Light button"); } }
+class LightInput implements Input { render(): void { console.log("⬜ Light input"); } }
+class DarkButton implements Button { render(): void { console.log("⬛ Dark button"); } }
+class DarkInput implements Input { render(): void { console.log("⬛ Dark input"); } }
+
+// 🏭 Ek factory = poori matching FAMILY
+interface UIFactory {
+  createButton(): Button;
+  createInput(): Input;
+}
+
+class LightThemeFactory implements UIFactory {
+  createButton(): Button { return new LightButton(); }
+  createInput(): Input { return new LightInput(); }
+}
+class DarkThemeFactory implements UIFactory {
+  createButton(): Button { return new DarkButton(); }
+  createInput(): Input { return new DarkInput(); }
+}
+
+// Client ko pata hi nahi ki Light hai ya Dark
+function renderLoginForm(factory: UIFactory): void {
+  factory.createInput().render();
+  factory.createButton().render();
+}
+
+const darkMode = true;
+renderLoginForm(darkMode ? new DarkThemeFactory() : new LightThemeFactory());
+</script>
+
+<script type="text/plain" data-code="strategy">
+interface PaymentStrategy {
+  pay(amount: number): void;
+}
+
+class UpiPayment implements PaymentStrategy {
+  private upiId: string;
+  constructor(upiId: string) { this.upiId = upiId; }
+  pay(amount: number): void { console.log(`📲 UPI ${this.upiId}: ₹${amount}`); }
+}
+
+class WalletPayment implements PaymentStrategy {
+  private balance: number;
+  constructor(balance: number) { this.balance = balance; }
+  pay(amount: number): void {
+    if (amount > this.balance) throw new Error("Wallet mein paisa kam hai");   // 👈 throw, console.log nahi
+    this.balance -= amount;
+    console.log(`👛 Wallet: ₹${amount}`);
+  }
+}
+
+type DiscountFn = (amount: number) => number;      // chhoti strategy = function
+const festive: DiscountFn = (amt) => amt * 0.8;
+
+class Checkout {
+  private strategy: PaymentStrategy;
+  private discount: DiscountFn;
+  constructor(strategy: PaymentStrategy, discount: DiscountFn = (a) => a) {
+    this.strategy = strategy;
+    this.discount = discount;
+  }
+  setStrategy(strategy: PaymentStrategy): void { this.strategy = strategy; }   // runtime swap
+  placeOrder(amount: number): void {
+    this.strategy.pay(this.discount(amount));      // koi if-else nahi
+    console.log("✅ Order confirmed");
+  }
+}
+
+const checkout = new Checkout(new UpiPayment("rahul@upi"), festive);
+checkout.placeOrder(1000);                          // ₹800 UPI se
+checkout.setStrategy(new WalletPayment(500));
+</script>
+
+<script type="text/plain" data-code="adapter">
+// 🎯 Target: humara app yahi interface samajhta hai
+interface PaymentProcessor {
+  pay(amountInRupees: number): void;
+}
+
+// 🔌 Adaptee: third-party SDK, alag shape (paise, object, naya naam)
+class GlobalPaySDK {
+  makeTransaction(req: { amountInPaise: number; currency: string }): void {
+    console.log(`🌍 GlobalPay: ${req.amountInPaise} paise (${req.currency})`);
+  }
+}
+
+// 🔁 Adapter: Target implement karo, Adaptee andar rakho, translate karo
+class GlobalPayAdapter implements PaymentProcessor {
+  private sdk: GlobalPaySDK;
+  constructor(sdk: GlobalPaySDK) { this.sdk = sdk; }
+
+  pay(amountInRupees: number): void {
+    this.sdk.makeTransaction({
+      amountInPaise: amountInRupees * 100,   // ₹ → paise
+      currency: "INR",
+    });
+  }
+}
+
+function placeOrder(processor: PaymentProcessor, amount: number): void {
+  processor.pay(amount);   // client ko SDK ka pata hi nahi
+}
+
+placeOrder(new GlobalPayAdapter(new GlobalPaySDK()), 499);
+</script>
+<script type="text/plain" data-diagram="adapter">
+  placeOrder() ──pay(499)──► GlobalPayAdapter ──makeTransaction({49900, "INR"})──► GlobalPaySDK
+   (client)                  implements Target                                    (adaptee)
+                             private adaptee
+</script>
+
+<script type="text/plain" data-code="decorator">
+interface Coffee {
+  cost(): number;
+  description(): string;
+}
+
+class SimpleCoffee implements Coffee {
+  cost(): number { return 100; }
+  description(): string { return "Coffee"; }
+}
+
+abstract class CoffeeDecorator implements Coffee {   // same interface!
+  protected inner: Coffee;                            // 👈 andar EK coffee
+  constructor(coffee: Coffee) { this.inner = coffee; }
+  abstract cost(): number;
+  abstract description(): string;
+}
+
+class Milk extends CoffeeDecorator {
+  cost(): number { return this.inner.cost() + 30; }              // andar wale ka + apna
+  description(): string { return this.inner.description() + " + Milk"; }
+}
+
+class Caramel extends CoffeeDecorator {
+  cost(): number { return this.inner.cost() + 50; }
+  description(): string { return this.inner.description() + " + Caramel"; }
+}
+
+// Jo PEHLE chahiye, woh SABSE ANDAR
+const order = new Milk(new Milk(new Caramel(new SimpleCoffee())));
+console.log(order.description(), "₹" + order.cost());
+// Coffee + Caramel + Milk + Milk ₹210
+</script>
+<script type="text/plain" data-diagram="decorator">
+  ┌──────── Milk ─────────┐
+  │ ┌────── Milk ───────┐ │      cost() bahar se andar call hota hai,
+  │ │ ┌─── Caramel ───┐ │ │      jawab andar se bahar jud ke aata hai:
+  │ │ │ SimpleCoffee  │ │ │      100 → +50 → +30 → +30 = 210
+  │ │ └───────────────┘ │ │
+  │ └───────────────────┘ │
+  └───────────────────────┘
+</script>
+
+<script type="text/plain" data-code="facade">
+class RestaurantService {
+  checkAvailability(item: string): boolean { return true; }
+  prepareFood(item: string): void { console.log(`👨‍🍳 ${item} ban raha hai`); }
+}
+class PaymentService {
+  charge(amount: number): string { console.log(`💳 ₹${amount} kata`); return "TXN-42"; }
+  refund(txnId: string): void { console.log(`💰 ${txnId} refund`); }
+}
+class DeliveryService {
+  assignPartner(): string { console.log("🛵 Rider assign"); return "Ramesh"; }
+}
+class NotificationService {
+  send(msg: string): void { console.log(`🔔 ${msg}`); }
+}
+
+// 🚪 Facade: ek simple darwaza, andar sahi order mein sab
+class OrderFacade {
+  private restaurant = new RestaurantService();
+  private payment = new PaymentService();
+  private delivery = new DeliveryService();
+  private notifier = new NotificationService();
+
+  placeOrder(item: string, amount: number): void {
+    if (!this.restaurant.checkAvailability(item)) {
+      this.notifier.send(`${item} available nahi`);
+      return;
+    }
+    this.payment.charge(amount);
+    this.restaurant.prepareFood(item);
+    const rider = this.delivery.assignPartner();
+    this.notifier.send(`Order on the way, rider: ${rider}`);
+  }
+}
+
+new OrderFacade().placeOrder("Biryani", 299);   // client: ek line ✅
+</script>
+
+<script type="text/plain" data-code="proxy">
+interface VideoService {
+  getVideo(id: string): string;
+}
+
+class YouTubeService implements VideoService {    // asli, mehnga object
+  getVideo(id: string): string {
+    console.log(`🐢 Server se ${id} download...`);
+    return `video:${id}`;
+  }
+}
+
+// ⚡ Caching proxy
+class CachedVideoProxy implements VideoService {   // same interface
+  private real: VideoService;
+  private cache = new Map<string, string>();
+  constructor(real: VideoService) { this.real = real; }
+
+  getVideo(id: string): string {
+    const hit = this.cache.get(id);
+    if (hit !== undefined) {
+      console.log(`⚡ Cache se ${id}`);
+      return hit;                                  // asli tak gaye hi nahi
+    }
+    const video = this.real.getVideo(id);          // forward
+    this.cache.set(id, video);
+    return video;
+  }
+}
+
+// 🔒 Protection proxy
+type User = { name: string; isPremium: boolean };
+class PremiumProxy implements VideoService {
+  private real: VideoService;
+  private user: User;
+  constructor(real: VideoService, user: User) { this.real = real; this.user = user; }
+  getVideo(id: string): string {
+    if (!this.user.isPremium) throw new Error(`🔒 ${this.user.name}, premium lo`);
+    return this.real.getVideo(id);
+  }
+}
+
+const yt = new CachedVideoProxy(new YouTubeService());
+yt.getVideo("kesariya");   // 🐢 server
+yt.getVideo("kesariya");   // ⚡ cache
+</script>
+
+<script type="text/plain" data-code="composite">
+interface FileSystemItem {
+  getSize(): number;
+  countFiles(): number;
+}
+
+class FileItem implements FileSystemItem {          // 🍃 Leaf
+  private size: number;
+  constructor(size: number) { this.size = size; }
+  getSize(): number { return this.size; }           // base case
+  countFiles(): number { return 1; }
+}
+
+class Folder implements FileSystemItem {            // 🌳 Composite
+  private children: FileSystemItem[] = [];
+  add(item: FileSystemItem): void { this.children.push(item); }
+
+  getSize(): number {
+    let total = 0;
+    for (const child of this.children) {
+      total += child.getSize();   // 👈 recursion: child file ho ya folder, same call
+    }
+    return total;
+  }
+  countFiles(): number {
+    let total = 0;
+    for (const child of this.children) total += child.countFiles();
+    return total;
+  }
+}
+
+const code = new Folder();
+code.add(new FileItem(20));
+code.add(new FileItem(30));
+const root = new Folder();
+root.add(code);                  // folder ke andar folder
+root.add(new FileItem(50));
+console.log(root.getSize(), root.countFiles());   // 100 3
+</script>
+<script type="text/plain" data-diagram="composite">
+  📁 root ............ getSize() = 70 + 30 = 100
+   ├── 📁 code ....... getSize() = 20 + 30 = 50
+   │    ├── 📄 20      ← leaf: seedha apna size
+   │    └── 📄 30
+   └── 📄 50
+</script>
+
+<script type="text/plain" data-code="bridge">
+interface Device {                    // implementation side
+  on(): void;
+  setVolume(v: number): void;
+}
+class TV implements Device {
+  on(): void { console.log("📺 TV on"); }
+  setVolume(v: number): void { console.log(`📺 volume ${v}`); }
+}
+class Speaker implements Device {
+  on(): void { console.log("🔊 Speaker on"); }
+  setVolume(v: number): void { console.log(`🔊 volume ${v}`); }
+}
+
+class Remote {                        // abstraction side
+  protected device: Device;           // 👈 BRIDGE: extends nahi, field
+  constructor(device: Device) { this.device = device; }
+  powerOn(): void { this.device.on(); }
+}
+class SmartRemote extends Remote {
+  mute(): void { this.device.setVolume(0); }
+}
+
+new SmartRemote(new Speaker()).mute();
+// 2 remotes + 2 devices = 4 classes (bina bridge: 2 × 2 = 4 combo classes, aur badhti jaati)
+</script>
+<script type="text/plain" data-diagram="bridge">
+     Remote ─────────── device ──────────► «Device»
+       ▲                (bridge)              ▲      ▲
+   SmartRemote                               TV   Speaker
+
+  Naya remote = 1 class.  Naya device = 1 class.  Combo classes = 0.
+</script>
+
+<script type="text/plain" data-code="flyweight">
+class TreeType {                      // 🪶 flyweight: intrinsic (shared, immutable)
+  readonly name: string;
+  readonly color: string;
+  readonly texture: string;           // maan lo yeh 2 MB ka hai
+  constructor(name: string, color: string, texture: string) {
+    this.name = name; this.color = color; this.texture = texture;
+  }
+  draw(x: number, y: number): void {  // extrinsic bahar se aata hai
+    console.log(`🌳 ${this.name} at (${x}, ${y})`);
+  }
+}
+
+class TreeFactory {
+  private static types = new Map<string, TreeType>();
+  static getType(name: string, color: string, texture: string): TreeType {
+    const key = `${name}-${color}`;
+    let type = TreeFactory.types.get(key);
+    if (type === undefined) {
+      type = new TreeType(name, color, texture);   // sirf pehli baar banega
+      TreeFactory.types.set(key, type);
+    }
+    return type;
+  }
+  static count(): number { return TreeFactory.types.size; }
+}
+
+class Tree {                          // har ped: sirf x, y + shared type ka reference
+  x: number; y: number; type: TreeType;
+  constructor(x: number, y: number, type: TreeType) { this.x = x; this.y = y; this.type = type; }
+}
+
+const forest: Tree[] = [];
+const kinds = ["Neem", "Peepal", "Aam"];
+for (let i = 0; i < 100000; i++) {
+  const k = kinds[i % 3];
+  forest.push(new Tree(i, i * 2, TreeFactory.getType(k, "green", `${k}.png`)));
+}
+console.log(forest.length, "ped,", TreeFactory.count(), "TreeType");   // 100000 ped, 3 TreeType
+</script>
+
+<script type="text/plain" data-code="observer">
+interface Subscriber {
+  update(channel: string, video: string): void;
+}
+
+class YouTubeChannel {
+  private subscribers: Subscriber[] = [];
+  private name: string;
+  constructor(name: string) { this.name = name; }
+
+  subscribe(s: Subscriber): void { this.subscribers.push(s); }
+
+  unsubscribe(s: Subscriber): void {
+    this.subscribers = this.subscribers.filter((x) => x !== s);   // 👈 reference compare
+  }
+
+  upload(video: string): void {
+    console.log(`📹 ${this.name}: "${video}"`);
+    for (const s of this.subscribers) s.update(this.name, video);  // notify sabko
+  }
+}
+
+class MobileApp implements Subscriber {
+  private user: string;
+  constructor(user: string) { this.user = user; }
+  update(channel: string, video: string): void {
+    console.log(`   📱 ${this.user}: ${channel} ne "${video}" daala`);
+  }
+}
+
+const channel = new YouTubeChannel("TechWithRahul");
+const priya = new MobileApp("Priya");
+const amit = new MobileApp("Amit");
+channel.subscribe(priya);
+channel.subscribe(amit);
+channel.upload("Observer pattern");   // dono ko 🔔
+channel.unsubscribe(amit);
+channel.upload("Command pattern");    // sirf Priya ko
+</script>
+
+<script type="text/plain" data-code="command">
+class Editor {                                  // 📝 Receiver: asli kaam
+  private text = "";
+  getText(): string { return this.text; }
+  setText(t: string): void { this.text = t; }
+  insert(s: string): void { this.text += s; }
+  deleteLast(n: number): string {
+    const removed = this.text.slice(-n);
+    this.text = this.text.slice(0, -n);
+    return removed;
+  }
+}
+
+interface Command {                             // 🧾 kaam = object
+  execute(): void;
+  undo(): void;
+}
+
+class TypeCommand implements Command {          // undo = ulta kaam
+  private editor: Editor; private s: string;
+  constructor(editor: Editor, s: string) { this.editor = editor; this.s = s; }
+  execute(): void { this.editor.insert(this.s); }
+  undo(): void { this.editor.deleteLast(this.s.length); }
+}
+
+class UpperCaseCommand implements Command {     // undo = purani state save
+  private editor: Editor; private before = "";
+  constructor(editor: Editor) { this.editor = editor; }
+  execute(): void { this.before = this.editor.getText(); this.editor.setText(this.before.toUpperCase()); }
+  undo(): void { this.editor.setText(this.before); }
+}
+
+class CommandManager {                          // 🎮 Invoker
+  private undoStack: Command[] = [];
+  private redoStack: Command[] = [];
+  run(cmd: Command): void { cmd.execute(); this.undoStack.push(cmd); this.redoStack = []; }
+  undo(): void { const c = this.undoStack.pop(); if (c) { c.undo(); this.redoStack.push(c); } }
+  redo(): void { const c = this.redoStack.pop(); if (c) { c.execute(); this.undoStack.push(c); } }
+}
+
+const ed = new Editor();
+const mgr = new CommandManager();
+mgr.run(new TypeCommand(ed, "Hello"));
+mgr.run(new TypeCommand(ed, " World"));
+mgr.run(new UpperCaseCommand(ed));    // "HELLO WORLD"
+mgr.undo();                           // "Hello World"
+mgr.undo();                           // "Hello"
+mgr.redo();                           // "Hello World"
+</script>
+<script type="text/plain" data-diagram="command">
+   run(cmd)   →  execute() + undoStack.push      redoStack khaali
+   undo()     →  undoStack.pop → undo() → redoStack.push
+   redo()     →  redoStack.pop → execute() → undoStack.push
+</script>
+
+<script type="text/plain" data-code="state">
+interface OrderState {
+  getStatus(): string;
+  next(order: Order): void;
+  cancel(order: Order): void;
+}
+
+class Order {                                   // Context
+  private state: OrderState = new PlacedState();
+  setState(s: OrderState): void {
+    this.state = s;
+    console.log(`➡️  ${s.getStatus()}`);
+  }
+  next(): void { this.state.next(this); }        // 👈 koi if nahi! state ko saunpa
+  cancel(): void { this.state.cancel(this); }
+}
+
+class PlacedState implements OrderState {
+  getStatus(): string { return "📝 Placed"; }
+  next(order: Order): void { order.setState(new PreparingState()); }   // agli state KHUD
+  cancel(order: Order): void {
+    console.log("✅ Poora refund 💰");
+    order.setState(new CancelledState());
+  }
+}
+
+class PreparingState implements OrderState {
+  getStatus(): string { return "👨‍🍳 Preparing"; }
+  next(order: Order): void { order.setState(new OutForDeliveryState()); }
+  cancel(order: Order): void {
+    console.log("⚠️ Sirf 50% refund");
+    order.setState(new CancelledState());
+  }
+}
+
+class OutForDeliveryState implements OrderState {
+  getStatus(): string { return "🛵 Out for delivery"; }
+  next(order: Order): void { order.setState(new DeliveredState()); }
+  cancel(order: Order): void { console.log("❌ Rider raaste mein, cancel nahi"); }
+}
+
+class DeliveredState implements OrderState {
+  getStatus(): string { return "✅ Delivered"; }
+  next(order: Order): void { console.log("ℹ️ Already delivered"); }
+  cancel(order: Order): void { console.log("❌ Help section try karo"); }
+}
+
+class CancelledState implements OrderState {
+  getStatus(): string { return "🚫 Cancelled"; }
+  next(order: Order): void { console.log("❌ Cancelled order aage nahi badhta"); }
+  cancel(order: Order): void { console.log("ℹ️ Pehle hi cancel"); }
+}
+
+const o = new Order();
+o.next();     // Preparing
+o.cancel();   // 50% refund → Cancelled
+o.next();     // aage nahi badhta
+</script>
+<script type="text/plain" data-diagram="state">
+            next             next               next
+ 📝 Placed ────► 👨‍🍳 Preparing ────► 🛵 Out for delivery ────► ✅ Delivered
+     │               │                   ✗ cancel
+     │ cancel 100%   │ cancel 50%
+     ▼               ▼
+ 🚫 Cancelled ◄──────┘
+</script>
+
+<script type="text/plain" data-code="chain">
+interface SupportRequest {
+  customer: string;
+  type: "password" | "refund" | "legal";
+  amount: number;
+}
+
+abstract class SupportHandler {
+  protected nextHandler: SupportHandler | null = null;
+
+  setNext(handler: SupportHandler): SupportHandler {
+    this.nextHandler = handler;
+    return handler;                     // 👈 AGLA return → .setNext().setNext()
+  }
+
+  handle(req: SupportRequest): void {
+    if (this.nextHandler !== null) this.nextHandler.handle(req);
+    else console.log(`😞 ${req.customer}: koi handle nahi kar paya`);   // fallback
+  }
+}
+
+class BotHandler extends SupportHandler {
+  handle(req: SupportRequest): void {
+    if (req.type === "password") {
+      console.log("🤖 Bot: reset link bheja ✅");
+      return;                           // 🛑 chain yahin ruki
+    }
+    super.handle(req);                  // 👈 agle ko pass
+  }
+}
+
+class AgentHandler extends SupportHandler {
+  handle(req: SupportRequest): void {
+    if (req.type === "refund" && req.amount <= 5000) {
+      console.log(`🧑‍💼 Agent: ₹${req.amount} refund ✅`);
+      return;
+    }
+    super.handle(req);
+  }
+}
+
+class ManagerHandler extends SupportHandler {
+  handle(req: SupportRequest): void {
+    if (req.type === "refund" && req.amount <= 50000) {
+      console.log(`👔 Manager: ₹${req.amount} refund ✅`);
+      return;
+    }
+    super.handle(req);
+  }
+}
+
+const bot = new BotHandler();
+bot.setNext(new AgentHandler()).setNext(new ManagerHandler());
+
+bot.handle({ customer: "Sneha", type: "refund", amount: 20000 });   // Bot ❌ → Agent ❌ → Manager ✅
+</script>
+<script type="text/plain" data-diagram="chain">
+  request ──► 🤖 Bot ──► 🧑‍💼 Agent ──► 👔 Manager ──► null ("koi handle nahi")
+               │            │              │
+          password?    refund ≤ 5000?  refund ≤ 50000?
+          haan → ruko  haan → ruko     haan → ruko
+</script>
+
+<script type="text/plain" data-code="template">
+abstract class Beverage {
+  make(): void {                          // 👈 template method: order yahin fix
+    this.boilWater();
+    this.brew();
+    this.pour();
+    if (this.wantsExtras()) this.addExtras();
+  }
+  private boilWater(): void { console.log("💧 Paani ubaala"); }
+  private pour(): void { console.log("☕ Cup mein daala"); }
+  protected abstract brew(): void;         // child bharega
+  protected abstract addExtras(): void;
+  protected wantsExtras(): boolean { return true; }   // 🪝 hook
+}
+
+class Chai extends Beverage {
+  protected brew(): void { console.log("🍃 Chai patti + adrak"); }
+  protected addExtras(): void { console.log("🥛 Doodh + elaichi"); }
+}
+
+class BlackCoffee extends Beverage {
+  protected brew(): void { console.log("🫘 Coffee powder"); }
+  protected addExtras(): void {}
+  protected wantsExtras(): boolean { return false; }
+}
+
+new Chai().make();          // 💧 → 🍃 → ☕ → 🥛
+new BlackCoffee().make();   // 💧 → 🫘 → ☕
+</script>
+
+<script type="text/plain" data-code="iterator">
+class Playlist implements Iterable<string> {
+  private songs: string[] = [];             // 👈 andar chhupa hai
+  add(song: string): void { this.songs.push(song); }
+
+  [Symbol.iterator](): Iterator<string> {
+    let i = 0;
+    const songs = this.songs;
+    return {
+      next(): IteratorResult<string> {
+        if (i < songs.length) return { value: songs[i++], done: false };
+        return { value: undefined, done: true };   // loop khatam
+      },
+    };
+  }
+}
+
+const pl = new Playlist();
+pl.add("Kesariya");
+pl.add("Tum Hi Ho");
+for (const s of pl) console.log("🎵", s);   // 👈 for...of chal gaya
+
+// Shortcut: *[Symbol.iterator]() { yield* this.songs; }
+</script>
+
+<script type="text/plain" data-code="mediator">
+class ControlTower {
+  private runwayFree = true;
+
+  requestLanding(plane: Plane): void {
+    if (this.runwayFree) {
+      this.runwayFree = false;
+      console.log(`🗼 ${plane.name}: land karo`);
+    } else {
+      console.log(`🗼 ${plane.name}: ruko, runway busy hai`);
+    }
+  }
+
+  landed(plane: Plane): void {
+    this.runwayFree = true;
+    console.log(`🗼 ${plane.name} utar gaya, runway free`);
+  }
+}
+
+class Plane {
+  name: string;
+  private tower: ControlTower;           // 👈 sirf tower ko jaanta hai
+  constructor(name: string, tower: ControlTower) { this.name = name; this.tower = tower; }
+  land(): void { this.tower.requestLanding(this); }
+  done(): void { this.tower.landed(this); }
+}
+
+const tower = new ControlTower();
+const ai = new Plane("AI-101", tower);
+const indigo = new Plane("6E-202", tower);
+ai.land();       // land karo
+indigo.land();   // ruko, busy
+ai.done();
+indigo.land();   // ab land karo
+</script>
+<script type="text/plain" data-diagram="mediator">
+   Bina mediator:  ✈️ ⇄ ✈️ ⇄ ✈️ ⇄ ✈️    (har koi har kisi se: N×N 🕸️)
+
+   Mediator ke saath:      ✈️   ✈️
+                             ↘ ↙
+                         🗼 Tower       (har koi sirf tower se: N)
+                             ↗ ↖
+                           ✈️   ✈️
+</script>
+
+<script type="text/plain" data-code="memento">
+interface GameSnapshot {                  // 📸 Memento: sirf data, readonly
+  readonly level: number;
+  readonly health: number;
+}
+
+class Game {                              // Originator
+  private level = 1;
+  private health = 100;
+
+  play(): void {
+    this.level++;
+    this.health -= 40;
+    console.log(`🎮 Level ${this.level}, health ${this.health}`);
+  }
+
+  save(): GameSnapshot {
+    return Object.freeze({ level: this.level, health: this.health });   // copy + freeze
+  }
+
+  restore(s: GameSnapshot): void {
+    this.level = s.level;
+    this.health = s.health;
+    console.log(`⏪ Wapas Level ${this.level}, health ${this.health}`);
+  }
+}
+
+const game = new Game();
+const saves: GameSnapshot[] = [];        // Caretaker: rakhta hai, chhedta nahi
+game.play();                             // Level 2, health 60
+saves.push(game.save());                 // 💾
+game.play();
+game.play();                             // Level 4, health -20 💀
+game.restore(saves.pop()!);              // ⏪ Level 2, health 60
+</script>
+
+<script type="text/plain" data-code="visitor">
+interface CartVisitor {
+  visitBook(b: Book): number;
+  visitPhone(p: Phone): number;
+}
+interface CartItem {
+  accept(v: CartVisitor): number;
+}
+
+class Book implements CartItem {
+  price: number;
+  constructor(price: number) { this.price = price; }
+  accept(v: CartVisitor): number { return v.visitBook(this); }    // 👈 "main Book hoon"
+}
+class Phone implements CartItem {
+  price: number;
+  constructor(price: number) { this.price = price; }
+  accept(v: CartVisitor): number { return v.visitPhone(this); }
+}
+
+// Naya operation = nayi visitor class, items ZERO change ✅
+class GstVisitor implements CartVisitor {
+  visitBook(b: Book): number { return 0; }                // books pe GST nahi
+  visitPhone(p: Phone): number { return p.price * 0.18; }
+}
+class ShippingVisitor implements CartVisitor {
+  visitBook(b: Book): number { return 40; }
+  visitPhone(p: Phone): number { return 0; }              // phone free delivery
+}
+
+const cart: CartItem[] = [new Book(500), new Phone(20000)];
+for (const v of [new GstVisitor(), new ShippingVisitor()]) {
+  let total = 0;
+  for (const item of cart) total += item.accept(v);       // double dispatch
+  console.log(`🧾 ${v.constructor.name}: ₹${total}`);     // GST ₹3600, Shipping ₹40
+}
+</script>
+
+<script type="text/plain" data-code="interpreter">
+interface Expression {
+  interpret(): number;
+}
+
+class Num implements Expression {             // leaf
+  private value: number;
+  constructor(value: number) { this.value = value; }
+  interpret(): number { return this.value; }
+}
+
+class Add implements Expression {             // grammar rule
+  private left: Expression;
+  private right: Expression;
+  constructor(left: Expression, right: Expression) { this.left = left; this.right = right; }
+  interpret(): number { return this.left.interpret() + this.right.interpret(); }   // recursion
+}
+
+class Multiply implements Expression {
+  private left: Expression;
+  private right: Expression;
+  constructor(left: Expression, right: Expression) { this.left = left; this.right = right; }
+  interpret(): number { return this.left.interpret() * this.right.interpret(); }
+}
+
+// 2 + 3 × 4
+const expr = new Add(new Num(2), new Multiply(new Num(3), new Num(4)));
+console.log(expr.interpret());   // 14
+</script>
+<script type="text/plain" data-diagram="interpreter">
+        Add
+       /    \
+    Num(2)  Multiply
+            /      \
+         Num(3)   Num(4)       → 2 + (3 × 4) = 14
+</script>
+
+<!-- ======================= DATA + APP ======================= -->
+<script>
+const FAM = {
+  c: { name: "Creational", hi: "Object kaise banayein?", color: "var(--c)" },
+  s: { name: "Structural", hi: "Objects kaise judein?", color: "var(--s)" },
+  b: { name: "Behavioral", hi: "Objects aapas mein kaise baat karein?", color: "var(--b)" },
+};
+
+const P = [
+  { id: "singleton", n: 1, name: "Singleton", fam: "c", depth: "full", emoji: "👑", file: "01-creational/singleton.ts",
+    line: "Poori app mein class ka sirf **ek** object, aur sabko wahi mile.",
+    analogy: "Desh ka Prime Minister ek hi hota hai. Koi bhi ministry poochhe, jawab wahi ek PM dega.",
+    example: "DB connection jo poori app share kare",
+    trick: "`private constructor` + `static getInstance()`",
+    problem: "Har file `new Database()` kare toh 50 connections khul jaate hain. Config ya logger ki alag-alag copies mein alag data ho jaata hai.",
+    solution: ["Constructor `private` karo, taaki bahar se `new` ho hi na sake", "Ek `static` field mein akela instance rakho", "`getInstance()` pehli baar banaye, baad mein wahi lautaaye"],
+    when: ["Shared resource: DB connection pool, logger, config, cache", "Ek hi jagah se control chahiye"],
+    not: "Har cheez ko singleton mat banao: yeh global variable jaisa hai, testing mushkil karta hai aur hidden dependency banata hai.",
+    real: ["Database connection pool", "Logger", "App config / settings", "Redux store (ek hi store)"],
+    interview: "Singleton ensures a class has only one instance and provides a global point of access to it." },
+
+  { id: "factory", n: 2, name: "Factory Method", fam: "c", depth: "full", emoji: "🏭", file: "01-creational/factory.ts",
+    line: "**Kaunsa** object banana hai, yeh decision ek jagah (factory) ya child class ko de do.",
+    analogy: "Restaurant mein tum order dete ho \"ek dosa\". Kitchen decide karta hai kaise banega. Tum `new Dosa()` nahi karte.",
+    example: "Email / SMS / WhatsApp notification",
+    trick: "Simple Factory: `switch` ek jagah. Factory Method: `abstract createX()` parent mein",
+    problem: "Har jagah `if (channel === \"email\") new Email() else if ...`. Naya channel aaya toh 10 files mein `if` dhundho.",
+    solution: ["**Simple Factory:** `NotificationFactory.create(channel)`, `switch` sirf ek jagah", "**Factory Method:** parent ka `notify()` flow fix rakhe, child `createNotification()` override karke batata hai kaunsa object", "Client sirf interface (`Notification`) jaanta hai, concrete class nahi"],
+    when: ["Runtime pe decide hota hai kaunsa object banega", "Object banane ka logic ek jagah rakhna hai", "Naye types aate rahenge"],
+    not: "Sirf ek hi type ka object hai aur badalne wala nahi, toh seedha `new` theek hai.",
+    real: ["`document.createElement(\"div\")`", "Payment gateway selection", "Logger factory (console / file)", "React `createElement`"],
+    interview: "Factory Method defines an interface for creating an object but lets subclasses decide which class to instantiate." },
+
+  { id: "builder", n: 3, name: "Builder", fam: "c", depth: "full", emoji: "🍕", file: "01-creational/builder.ts",
+    line: "Complex object ko **step by step** banao, chaining ke saath, aur `build()` pe validate karo.",
+    analogy: "Domino's pe order: size chuno → crust → cheese → toppings → \"Place order\". Har step optional, order tumhari marzi.",
+    example: "Domino's style pizza",
+    trick: "Har method `return this` + `build()` mein validation",
+    problem: "`new Pizza(\"large\", \"thin\", true, false, [\"paneer\"], true, null)`: 7 parameters, kaunsa kya hai yaad nahi. Optional cheezon ke liye `undefined` bharna padta hai.",
+    solution: ["Zaroori cheez (size) builder ke constructor mein", "Baaki har option ek method, jo `return this` kare, taaki `.a().b().c()` chaining ho", "`build()` mein rules check karo (5 se zyada toppings nahi), phir asli object do"],
+    galti: ["Shortcut method (`makeVeg`) mein sirf flag set kiya, toppings daale hi nahi. Shortcut ko **asli kaam** karna chahiye aur `addTopping` **reuse** karna chahiye", "Field aur method ka same naam nahi ho sakta (`makeVeg` field + method clash)", "Manual toppings + `.makeVeg()` dono lagaye toh har topping do baar aayi"],
+    when: ["Bahut saare optional parameters", "Object banane mein steps / validation hai", "Immutable object chahiye jo ek baar mein bane"],
+    not: "2-3 simple fields hain toh object literal ya normal constructor kaafi hai.",
+    real: ["Query builders: Knex, Prisma (`.where().orderBy()`)", "`new URLSearchParams()`", "Test data builders", "HTTP request builders (axios config)"],
+    interview: "Builder separates the construction of a complex object from its representation, letting you build it step by step." },
+
+  { id: "prototype", n: 4, name: "Prototype", fam: "c", depth: "full", emoji: "💌", file: "01-creational/prototype.ts",
+    line: "Naya object shuru se mat banao, existing ka **clone** karo.",
+    analogy: "Shaadi ka ek card design hua, phir photocopy karke har guest ka naam alag likh diya.",
+    example: "Shaadi invitation card clone",
+    trick: "`clone()` + deep copy (spread `[...arr]`, `{...obj}`)",
+    problem: "Object banana mehnga hai (bahut fields, DB call). Ya same template ke 100 variations chahiye.",
+    solution: ["Class mein `clone()` method", "Andar ke arrays/objects ki **deep copy** karo, warna clone aur original ek hi array share karenge", "Constructor mein bhi defensive copy karo"],
+    galti: ["**Aadha defensive copy:** `events` copy kiya, `theme` nahi. Bahar theme badla toh card bhi badal gaya. Rule: **har** array/object field copy karo", "**Galat test:** reassign (`card2.venue = {...}`) se deep copy test nahi hoti. **Mutate** karke test karo: `card2.venue.city = \"Kolkata\"`", "Test mein wahi values daali jo pehle thi, toh farak dikha hi nahi. Alag value daalo"],
+    when: ["Object banana mehnga hai", "Template se bahut saare milte-julte objects", "Runtime pe object ka type pata nahi par copy chahiye"],
+    not: "Object simple hai aur `new` sasta hai toh clone ki zaroorat nahi.",
+    real: ["`structuredClone()`", "JS ka prototype chain (`Object.create`)", "Game mein enemies spawn karna", "Document templates"],
+    interview: "Prototype creates new objects by cloning an existing instance instead of building from scratch." },
+
+  { id: "abstract", n: 5, name: "Abstract Factory", fam: "c", depth: "full", emoji: "🎨", file: "01-creational/abstract-factory.ts",
+    line: "Ek factory se **poori matching family** banao, taaki mix-match na ho.",
+    analogy: "Furniture showroom mein \"Modern set\" lo toh sofa, table, chair sab modern aate hain. Victorian sofa ke saath modern table nahi milegi.",
+    example: "Light / Dark theme UI",
+    trick: "Interface mein `createButton()` + `createInput()`, har theme ki apni factory",
+    problem: "Dark mode mein button dark aaya par input light reh gaya. Har jagah `if (dark)` likhna pada.",
+    solution: ["`UIFactory` interface: `createButton()`, `createInput()`", "Har theme ki ek factory: `LightThemeFactory`, `DarkThemeFactory`", "Client ko sirf factory do; woh jo banayega, sab ek hi family ka hoga"],
+    when: ["Related objects ka **set** chahiye jo saath mein match karein", "Family runtime pe switch hoti hai (theme, OS, region)"],
+    not: "Naya **product** (Checkbox) jodna mehnga hai: har factory badalni padti hai. Products fix nahi hain toh soch ke lo.",
+    real: ["UI themes / design systems", "Cross-platform UI (Windows / Mac widgets)", "DB drivers (connection + command + reader)", "Cloud providers (AWS / GCP resources)"],
+    interview: "Abstract Factory provides an interface for creating families of related objects without specifying their concrete classes." },
+
+  { id: "strategy", n: 6, name: "Strategy", fam: "b", depth: "full", emoji: "🗺️", file: "02-behavioral/strategy.ts",
+    line: "Kaam ke alag-alag **tareeke** alag classes mein, aur runtime pe swap karo.",
+    analogy: "Google Maps: Car / Bike / Walk. Destination same, raasta nikaalne ka tareeka tum chunte ho.",
+    example: "Checkout: UPI / Card / Wallet + discounts",
+    trick: "Context + interface + `setStrategy()`",
+    problem: "`placeOrder()` mein `if (method === \"upi\") ... else if (\"card\") ... else if (\"cod\")`. Naya method = yeh function phir se kholo.",
+    solution: ["`PaymentStrategy` interface: `pay(amount)`", "Har tareeka ek class: `UpiPayment`, `CardPayment`, `WalletPayment`", "`Checkout` (context) mein strategy field + `setStrategy()`, `placeOrder()` bas `this.strategy.pay()` kare", "Chhoti strategy ke liye function bhi chalta hai (`DiscountFn`)"],
+    galti: ["Wallet mein paisa kam tha toh `console.log` kiya, `throw` nahi, isliye phir bhi \"✅ Order confirmed\" aa gaya. Fail ho toh `throw new Error()`", "`if/else` ki jagah guard clause: galat case pehle check karke `throw`"],
+    when: ["Ek kaam ke kai tareeke hain", "User / config runtime pe tareeka chunta hai", "if-else ka lamba chain ek hi cheez pe"],
+    not: "Sirf 2 tareeke hain aur kabhi nahi badlenge, toh simple `if` kaafi hai.",
+    real: ["Payment methods", "Sorting comparator `arr.sort((a, b) => ...)`", "Passport.js login strategies", "Compression (gzip / brotli)"],
+    interview: "Strategy defines a family of algorithms, encapsulates each one, and makes them interchangeable at runtime." },
+
+  { id: "adapter", n: 7, name: "Adapter", fam: "s", depth: "full", emoji: "🔌", file: "03-structural/adapter.ts",
+    line: "Jiska interface match nahi karta, use ek translator class se **fit** karao.",
+    analogy: "UK trip pe Indian charger ka plug socket mein nahi ghusta. Travel adapter lagao, charger wahi, socket wahi.",
+    example: "GlobalPay / QuickPay SDK, FancyLogger",
+    trick: "`implements Target` + `private adaptee` + translate",
+    problem: "Naya SDK `makeTransaction({ amountInPaise, currency })` maangta hai, tumhara poora app `pay(rupees)` bolta hai. SDK badal nahi sakte, app mein 50 jagah badalna nahi chahte.",
+    solution: ["Adapter class **Target** (`PaymentProcessor`) implement kare", "Andar `private` field mein **Adaptee** (`GlobalPaySDK`)", "`pay()` mein translate: units (₹ → paise), shape, naam, error style"],
+    galti: ["Adapter ne Target ko hi wrap kar liya (`implements Logger` + `private logger: Logger`): US plug ko US plug mein lagana. `implements` mein Target, field mein **Adaptee**", "Adaptee class banayi hi nahi", "Function likha par call nahi kiya, isliye output khaali. Likhne ke baad chala ke dekho"],
+    when: ["Third-party / legacy code ka interface tumhare app se match nahi karta", "Purana code badal nahi sakte"],
+    not: "Dono taraf ka code tumhara hai toh seedha interface theek karo, adapter mat banao.",
+    real: ["Payment gateway wrappers", "Axios adapters (XHR / Node http)", "ORM database drivers", "Legacy API ko naye interface pe laana"],
+    interview: "Adapter converts the interface of a class into another interface that clients expect, letting incompatible classes work together." },
+
+  { id: "decorator", n: 8, name: "Decorator", fam: "s", depth: "full", emoji: "☕", file: "03-structural/decorator.ts",
+    line: "Object pe **layer pe layer** feature jodo, interface wahi rehta hai.",
+    analogy: "Coffee + Milk + Sugar + Caramel. Har add-on coffee ko lapet ke daam aur naam badhata hai. Coffee wahi ki wahi.",
+    example: "Coffee add-ons + Email/SMS/WhatsApp notifier",
+    trick: "Same interface + `protected inner` + `inner.method()` + extra",
+    problem: "`CoffeeWithMilk`, `CoffeeWithMilkAndSugar`, `CoffeeWithMilkSugarCaramel`... har combination ki class = class explosion 💥",
+    solution: ["Decorator **same interface** implement kare (`Coffee`)", "Andar ek `inner: Coffee` rakhe", "Method mein pehle `inner.cost()`, phir apna extra jode", "Wrap karte jao: `new Milk(new Sugar(new SimpleCoffee()))`"],
+    galti: ["Wrapping ka order ulta tha. Rule: jo **pehle** chahiye, woh **sabse andar** (coffee ke paas) likho"],
+    when: ["Runtime pe features jodne / hatane hain", "Combinations bahut hain, subclass se explosion hoga"],
+    not: "Sirf ek fixed extra feature hai toh simple subclass ya ek flag kaafi hai.",
+    real: ["Express middleware jaisa wrapping", "TypeScript `@decorators` (NestJS, Angular)", "Java I/O streams (`BufferedReader(new FileReader())`)", "React HOCs (`withRouter(Component)`)"],
+    interview: "Decorator attaches additional responsibilities to an object dynamically, a flexible alternative to subclassing." },
+
+  { id: "facade", n: 9, name: "Facade", fam: "s", depth: "full", emoji: "🚪", file: "03-structural/facade.ts",
+    line: "Complex system ke aage **ek simple darwaza**.",
+    analogy: "Swiggy pe \"Place Order\" ek button hai. Peeche restaurant, payment, rider, SMS sab chalte hain. Hotel receptionist bhi aisa hi hai.",
+    example: "Swiggy order / cancel + Movie night",
+    trick: "Ek class, andar saare subsystems, sahi order mein call",
+    problem: "Order karne ke liye client ko 4 services ka pata hona chahiye aur unhe sahi order mein call karna chahiye. Ek bhi step miss = bug.",
+    solution: ["`OrderFacade` class saari services ko andar rakhe", "`placeOrder()` unhe **sahi order** mein call kare", "Client sirf facade ko jaane. Subsystems ko facade ka pata bhi nahi"],
+    galti: ["Homework file mein tha hi nahi: \"done\" bola par `cancelOrder` aur `MovieNightFacade` file mein nahi the. Done bolne se pehle **save** karo aur `node file.ts` chala ke dekho"],
+    when: ["Subsystem complex hai aur client ko sirf common kaam chahiye", "Layers alag karni hain (controller → service facade)"],
+    not: "Facade mein saara logic mat bharo, warna woh God object ban jaata hai. Subsystem simple hai toh facade ki zaroorat nahi.",
+    real: ["`fetch()` (andar TCP, TLS, HTTP)", "jQuery `$.ajax`", "SDK clients (`stripe.charges.create`)", "Service layer in backend"],
+    interview: "Facade provides a simplified, unified interface to a set of interfaces in a subsystem." },
+
+  { id: "proxy", n: 10, name: "Proxy", fam: "s", depth: "full", emoji: "💂", file: "03-structural/proxy.ts",
+    line: "Asli object ke aage **chowkidaar**: cache, permission ya lazy loading.",
+    analogy: "Debit card bank account ka proxy hai. Security guard building ka: andar jaane dun ya nahi, woh decide karta hai.",
+    example: "YouTube cache + Premium check + lazy image",
+    trick: "Same interface + `private real` + decide: forward karun ya nahi",
+    problem: "Same video baar-baar server se aata hai (slow). Free user premium video dekh leta hai. 50 MB image page khulte hi load ho jaati hai.",
+    solution: ["Proxy **same interface** implement kare (`VideoService`)", "Andar `real` object", "Method mein decide kare: cache se do (⚡ caching), rok do (🔒 protection), ya tab banao jab zaroorat ho (💤 virtual)"],
+    when: ["Caching, access control, lazy loading, logging, rate limiting", "Asli object ko badle bina beech mein control chahiye"],
+    not: "Feature **jodna** hai (milk + sugar) toh woh Decorator hai. Proxy access **control** karta hai.",
+    real: ["JS `new Proxy()` (Vue 3 reactivity)", "Nginx reverse proxy / CDN cache", "Lazy loading images", "ORM lazy relations"],
+    interview: "Proxy provides a surrogate or placeholder for another object to control access to it." },
+
+  { id: "composite", n: 11, name: "Composite", fam: "s", depth: "full", emoji: "🌳", file: "03-structural/composite.ts",
+    line: "**Tree** banao jahan akela item aur group, dono ko same tareeke se treat karo.",
+    analogy: "Laptop ke folders: folder ke andar files aur folders. \"Size batao\" file se bhi poochh sakte ho, folder se bhi.",
+    example: "File tree + Amazon gift box",
+    trick: "`children: Component[]` + har method children pe recursion",
+    problem: "Folder ka size nikaalne ke liye `if (item is File) ... else if (item is Folder) loop...` har jagah. Nesting jitni gehri, code utna ulajh.",
+    solution: ["Common interface (`getSize()`)", "**Leaf** (`FileItem`) seedha apna size de: base case", "**Composite** (`Folder`) children pe loop karke unka `getSize()` jode: recursive case", "Client ko farak nahi padta ki file hai ya folder"],
+    galti: ["Homework phir se file mein nahi tha: `countFiles()` aur Gift Box. Done bolne se pehle save + run"],
+    when: ["Data part-whole **tree** hai", "Akele aur group pe same operation chahiye"],
+    not: "Data flat list hai, tree nahi, toh composite overkill hai.",
+    real: ["DOM tree", "React component tree", "File system", "Menu / sub-menu", "Org chart"],
+    interview: "Composite composes objects into tree structures and lets clients treat individual objects and compositions uniformly." },
+
+  { id: "bridge", n: 12, name: "Bridge", fam: "s", depth: "full", emoji: "🌉", file: "03-structural/bridge.ts",
+    line: "Do alag dimensions ko `extends` ki jagah **field** se jodo, taaki dono alag-alag badhein.",
+    analogy: "Remote (basic / smart) × Device (TV / speaker). Koi bhi remote kisi bhi device ke saath chal jaaye.",
+    example: "Remote × TV / Speaker",
+    trick: "`protected device: Device` field, `extends` nahi",
+    problem: "`BasicTVRemote`, `SmartTVRemote`, `BasicSpeakerRemote`, `SmartSpeakerRemote`... 3 remote × 4 device = 12 classes.",
+    solution: ["Abstraction (`Remote`) aur implementation (`Device`) alag hierarchy", "Remote ke andar `protected device: Device`, yahi bridge hai", "Naya remote ya naya device = sirf 1 class"],
+    when: ["Do dimensions independently badhte hain", "Design time pe hi pata hai ki explosion hoga"],
+    not: "Cheezein pehle se bani hain aur fit nahi ho rahi toh woh **Adapter** hai (baad ka fix). Bridge pehle ka design hai.",
+    real: ["JDBC drivers", "UI toolkit × OS renderer", "Notification type × channel", "Shapes × renderers (SVG / Canvas)"],
+    interview: "Bridge decouples an abstraction from its implementation so that the two can vary independently." },
+
+  { id: "flyweight", n: 13, name: "Flyweight", fam: "s", depth: "full", emoji: "🪶", file: "03-structural/flyweight.ts",
+    line: "Lakhon objects mein jo data same hai, use **share** karo aur memory bachao.",
+    analogy: "Game mein 1 lakh ped, par type sirf 3 (neem, peepal, aam). Texture har ped mein copy karne ki jagah 3 baar rakho.",
+    example: "1,00,000 ped, 3 TreeType",
+    trick: "Intrinsic shared (Map factory) + extrinsic bahar se",
+    problem: "Har ped object mein 2 MB texture = 1 lakh × 2 MB = 200 GB 💥",
+    solution: ["**Intrinsic** (shared, same): naam, colour, texture → `TreeType` (immutable)", "**Extrinsic** (har object ka alag): x, y → `Tree` mein ya bahar se", "`TreeFactory` Map se pehle se bana type lautaaye, naya sirf zaroorat pe"],
+    when: ["Bahut zyada (hazaaron+) similar objects", "Unka bada hissa same hai", "Memory problem asli hai"],
+    not: "Objects kam hain toh complexity ka faayda nahi. Shared data mutable hai toh bugs aayenge.",
+    real: ["Game particles / tiles", "Text editor mein characters (font data shared)", "String interning", "Icon caches"],
+    interview: "Flyweight uses sharing to support large numbers of fine-grained objects efficiently." },
+
+  { id: "observer", n: 14, name: "Observer", fam: "b", depth: "full", emoji: "🔔", file: "02-behavioral/observer.ts",
+    line: "Ek object badle toh uske saare **subscribers** ko apne aap khabar mile.",
+    analogy: "YouTube pe Subscribe + 🔔. Naya video aaya, sabko notification. Unsubscribe kiya, notification band.",
+    example: "YouTube channel + Flipkart \"Notify Me\"",
+    trick: "`subscribers[]` + `subscribe/unsubscribe` + loop mein `update()`",
+    problem: "Channel ko har subscriber ko naam se call karna pade (`priyaPhone.notify(); amitEmail.notify()`). Naya subscriber = channel ka code badlo.",
+    solution: ["Subject (`YouTubeChannel`) ek `subscribers[]` list rakhe", "`subscribe()` push, `unsubscribe()` `filter` + `!==` (reference compare)", "Kuch hua toh loop chala ke sabka `update()`", "Subscribers ek interface implement karein, subject ko unki class ka pata nahi"],
+    galti: ["VS Code mein \"Duplicate identifier 'Product'\": bina import/export wali files global script hoti hain. Fix: har file ke upar `export {};`"],
+    when: ["Ek change pe kai jagah reaction chahiye", "Kaun sunega, woh runtime pe badalta hai"],
+    not: "Sirf ek listener hai toh seedha function call. Bahut saare observers ka order / memory leak (unsubscribe bhoolna) dhyan rakho.",
+    real: ["`addEventListener`", "Node `EventEmitter`", "RxJS, React state / Redux subscribe", "Webhooks, push notifications"],
+    interview: "Observer defines a one-to-many dependency so that when one object changes state, all its dependents are notified automatically." },
+
+  { id: "command", n: 15, name: "Command", fam: "b", depth: "full", emoji: "🧾", file: "02-behavioral/command.ts",
+    line: "Kaam ko ek **object** bana do, taaki undo, redo, queue aur history ho sake.",
+    analogy: "Restaurant mein waiter order **slip** likhta hai. Slip kitchen mein queue hoti hai, cancel ho sakti hai, record rehta hai. Ctrl+Z bhi aisa hi.",
+    example: "Text editor undo/redo + UpperCase + Macro",
+    trick: "`execute()` + `undo()` + undo/redo stacks, undo info command mein",
+    problem: "Editor mein seedha `editor.insert()` call kiya toh undo kaise? Kya hua tha, uska record hi nahi.",
+    solution: ["**Receiver** (`Editor`): asli kaam", "**Command** interface: `execute()` + `undo()`; har kaam ek class (`TypeCommand`, `DeleteCommand`)", "**Invoker** (`CommandManager`): `undoStack` + `redoStack`", "Undo ke 2 tareeke: **ulta kaam** karo, ya **purani state** save karo", "MacroCommand = Command + Composite, undo ulte order mein"],
+    when: ["Undo / redo", "Kaam ko queue / schedule / retry karna", "History / audit log", "Buttons, shortcuts, menu ek hi action chalayein"],
+    not: "Simple one-shot action jiska undo nahi chahiye, toh seedha function call kaafi hai.",
+    real: ["Ctrl+Z in editors", "Job queues (BullMQ)", "Redux actions", "DB transactions / migrations (up / down)"],
+    interview: "Command encapsulates a request as an object, letting you parameterize, queue, log, and undo operations." },
+
+  { id: "state", n: 16, name: "State", fam: "b", depth: "full", emoji: "🚦", file: "02-behavioral/state.ts",
+    line: "Object ka behaviour uski **current state** ke hisaab se badle. Har state ek class.",
+    analogy: "Swiggy order: \"Cancel\" button ek hi hai, par Placed pe poora refund, Preparing pe 50%, rider raaste mein ho toh cancel hi nahi.",
+    example: "Swiggy order status + Music player",
+    trick: "Har state ek class + `context.setState()` state khud kare",
+    problem: "`next()`, `cancel()`, `track()` har method mein wahi 5 `if (status === ...)`. Naya state = har method mein if dhundho 🌴",
+    solution: ["`OrderState` interface: `next()`, `cancel()`", "Har state ek class, apna behaviour", "State **khud** agli state set kare: `order.setState(new X())`", "Context (`Order`) bas `this.state.next(this)`, koi if nahi"],
+    when: ["Kai states + kai methods jinka behaviour state pe depend", "State machine diagram ban sakta hai"],
+    not: "Sirf 2 states aur 1-2 if hain toh `boolean` kaafi hai.",
+    real: ["Order / payment status", "Traffic light, vending machine, ATM", "Game character (Idle / Run / Jump)", "XState library"],
+    interview: "State allows an object to alter its behavior when its internal state changes; the object appears to change its class." },
+
+  { id: "chain", n: 17, name: "Chain of Responsibility", fam: "b", depth: "full", emoji: "⛓️", file: "02-behavioral/chain.ts",
+    line: "Request ko handlers ki **chain** se guzaaro; jo handle kar sake woh kare, warna agle ko de.",
+    analogy: "Customer care: 🤖 Bot → 🧑‍💼 Agent → 👔 Manager. Password reset bot kar dega, ₹20,000 refund manager tak jaayega.",
+    example: "Customer care + Express-style middleware",
+    trick: "`nextHandler` + `setNext()` return agla + `super.handle()` ya `return`",
+    problem: "Sender ko saare handlers aur unke rules pata hone chahiye. Naya level ya order badla toh bada if-else phir se.",
+    solution: ["Abstract handler: `nextHandler` field + `setNext()` (jo **agla** handler return kare) + default `handle()` = agle ko do", "Concrete handler: bas ka hai toh karo + `return`, warna `super.handle(req)`", "Client chain banaye (`a.setNext(b).setNext(c)`) aur sirf pehle ko call kare", "End mein fallback rakho, warna request chupchaap gum"],
+    when: ["Kai handlers, pehle se nahi pata kaun handle karega", "Steps pluggable chahiye (middleware)"],
+    not: "1-2 fixed handler hain toh seedha call. Lambi chain debug karna mushkil hota hai.",
+    real: ["Express / Koa middleware (`next()`)", "DOM event bubbling", "`try/catch` error bubbling", "Leave / expense approval"],
+    interview: "Chain of Responsibility passes a request along a chain of handlers; each either processes it or passes it on." },
+
+  { id: "template", n: 18, name: "Template Method", fam: "b", depth: "peek", emoji: "🍵", file: null,
+    line: "Steps ka **order** parent class mein fix, kuch steps child bhare.",
+    analogy: "Chai aur coffee: paani ubaalo → brew → cup mein daalo → extras. Sirf brew aur extras alag.",
+    example: "Chai / Black coffee recipe",
+    trick: "`abstract` steps + ek `make()` jo order chalaye + hook",
+    problem: "Chai aur Coffee mein poori recipe copy-paste. Kisi ne order badal diya (pehle daala, phir ubaala) toh bug.",
+    solution: ["Parent ka ek method (`make()`) steps ka order fix kare", "Jo steps alag hain woh `abstract`, child bhare", "**Hook**: default wala method (`wantsExtras()`), child chahe toh badle"],
+    when: ["Kai classes ka algorithm same skeleton, kuch steps alag", "Steps ka order galti se na badle"],
+    not: "Poora algorithm runtime pe swap karna hai toh **Strategy** lo (composition). Template Method inheritance hai.",
+    real: ["React class lifecycle (`componentDidMount`)", "Test frameworks (`beforeEach` → test → `afterEach`)", "Abstract base controllers", "Factory Method bhi iska ek case hai"],
+    interview: "Template Method defines the skeleton of an algorithm in a base class and lets subclasses override specific steps." },
+
+  { id: "iterator", n: 19, name: "Iterator", fam: "b", depth: "peek", emoji: "📺", file: null,
+    line: "Collection pe ek-ek karke **loop**, andar ka structure dikhaye bina.",
+    analogy: "TV remote ka \"next channel\". Channels andar array mein hain ya list mein, tumhe farak nahi padta.",
+    example: "Playlist + `for...of`",
+    trick: "`[Symbol.iterator]()` + `next()` → `for...of`",
+    problem: "Client `playlist.songs[i]` likhe toh andar ka array bahar leak ho gaya. Kal Set ya tree mein badla toh har loop toota.",
+    solution: ["Collection ek iterator de jo `next()` → `{ value, done }` bataye", "JS/TS mein built-in: `[Symbol.iterator]()` lagao, `for...of` aur spread apne aap chalenge", "Shortcut: generator `*[Symbol.iterator]() { yield* this.songs; }`"],
+    when: ["Custom collection pe `for...of` chahiye", "Andar ka structure chhupana hai", "Lazy / infinite sequence (generators)"],
+    not: "Normal array hai toh seedha `for...of`, kuch banane ki zaroorat nahi.",
+    real: ["`for...of` on Array, Map, Set, string", "Generators `function*`", "Database cursors", "Pagination / \"Load more\""],
+    interview: "Iterator provides a way to access elements of a collection sequentially without exposing its underlying representation." },
+
+  { id: "mediator", n: 20, name: "Mediator", fam: "b", depth: "peek", emoji: "🗼", file: null,
+    line: "Objects aapas mein nahi, ek **beech wale** se baat karein.",
+    analogy: "Airport pe planes ek doosre se baat nahi karte. Sab control tower se poochte hain: \"land kar sakta hoon?\"",
+    example: "Airport control tower",
+    trick: "Objects sirf mediator ko jaanein, rules mediator mein",
+    problem: "10 planes, har ek doosre 9 ko jaane = 90 connections 🕸️. Naya plane = sabko badlo.",
+    solution: ["Ek mediator (`ControlTower`) mein saare rules", "Har object (`Plane`) sirf mediator ko jaane", "N×N connections ki jagah N"],
+    when: ["Bahut saare objects ek doosre se ulajh ke baat kar rahe hain", "Interaction rules ek jagah chahiye"],
+    not: "Mediator mein saara logic bhar diya toh woh God object ban jaata hai.",
+    real: ["WhatsApp group / chat room server", "Form jahan ek field doosre ko enable/disable kare", "Redux store", "Air traffic control"],
+    interview: "Mediator encapsulates how a set of objects interact, keeping them from referring to each other directly." },
+
+  { id: "memento", n: 21, name: "Memento", fam: "b", depth: "peek", emoji: "💾", file: null,
+    line: "Object ki state ka **snapshot** save karo aur baad mein restore.",
+    analogy: "Game ka save point. Boss se haar gaye? Last save pe wapas.",
+    example: "Game save / restore",
+    trick: "`save()` frozen copy + `restore()` + caretaker stack",
+    problem: "Undo ke liye state bahar save karni hai, par private fields bahar dikhane se encapsulation toot-ta hai.",
+    solution: ["**Originator** (`Game`) khud snapshot banaye (`save()`) aur khud restore kare", "**Memento** (`GameSnapshot`): readonly, frozen data", "**Caretaker** (`saves[]`): sirf rakhta hai, andar nahi jhaankta", "Command ke undo ka \"purani state save karo\" tareeka yahi hai"],
+    when: ["Undo / restore / checkpoint", "Encapsulation todna nahi hai"],
+    not: "Bada object baar-baar snapshot = memory zyada. Tab sirf diff save karo.",
+    real: ["Ctrl+Z", "Game saves", "Redux DevTools time travel", "Git commits, form drafts"],
+    interview: "Memento captures an object's internal state without violating encapsulation, so it can be restored later." },
+
+  { id: "visitor", n: 22, name: "Visitor", fam: "b", depth: "peek", emoji: "🕵️", file: null,
+    line: "Classes badle bina un pe **naya operation** jodo.",
+    analogy: "Tax inspector ghar-ghar jaata hai, har type ki dukaan ka tax alag nikaalta hai. Dukaan wale ko bas darwaza kholna hai (`accept`).",
+    example: "Cart: GST / Shipping visitors",
+    trick: "`accept(v)` → `v.visitX(this)` (double dispatch)",
+    problem: "Cart mein Book, Phone. Aaj GST, kal shipping, parso discount. Har baar har class mein naya method.",
+    solution: ["Har item mein sirf `accept(visitor)` jo `visitor.visitBook(this)` call kare", "Har naya operation ek Visitor class (`GstVisitor`, `ShippingVisitor`)", "**Double dispatch**: item ka type + visitor ka type milke sahi method chunte hain"],
+    when: ["Item types fix hain, operations badhte rahenge", "Tree / AST pe alag-alag operations"],
+    not: "Naya **item type** (Laptop) jodna mehnga: har visitor mein `visitLaptop()`. Types badalte rahte hain toh mat lo.",
+    real: ["Compilers / TypeScript AST", "Babel plugins, ESLint rules", "Document export (PDF / HTML)"],
+    interview: "Visitor lets you add new operations to a class hierarchy without changing the classes." },
+
+  { id: "interpreter", n: 23, name: "Interpreter", fam: "b", depth: "peek", emoji: "🧮", file: null,
+    line: "Chhoti language ke har rule ko class bana ke, **tree** evaluate karo.",
+    analogy: "Calculator `2 + 3 × 4` ka tree banata hai, phir neeche se upar solve karta hai.",
+    example: "Math expression tree",
+    trick: "Har rule ek class + `interpret()` recursion",
+    problem: "Ek chhoti language / rules evaluate karne hain: math expression, search filter, discount rules.",
+    solution: ["Grammar ka har rule ek class (`Num`, `Add`, `Multiply`)", "Har class mein `interpret()`", "Expression = in classes ka tree (Composite jaisa), recursion se solve"],
+    when: ["Chhoti, simple grammar jo baar-baar evaluate hoti hai"],
+    not: "Bahut rare. Badi grammar ke liye parser libraries use karo, haath se classes nahi.",
+    real: ["Regex engine", "SQL parser", "Spreadsheet formulas", "Template engines (`{{name}}`)"],
+    interview: "Interpreter defines a grammar as a class hierarchy and evaluates sentences as a tree of those classes." },
+];
+
+const PAIRS = [
+  ["state", "strategy", "Agli state **state khud** chunti hai (`order.setState()`)", "Strategy **client** chunta hai (`setStrategy()`)", "Code same dikhta hai, intent alag: \"abhi kis haal mein hoon?\" vs \"kaise karun?\""],
+  ["strategy", "template", "**Composition**: poora algorithm field mein, runtime swap", "**Inheritance**: skeleton parent mein, kuch steps child", "Poora badalna hai → Strategy. Sirf kuch steps → Template Method."],
+  ["decorator", "proxy", "Feature **jodta** hai (milk + sugar)", "Access **control** karta hai (cache, permission, lazy)", "Dono same interface + andar asli object. Sawaal: jod raha hai ya rok raha hai?"],
+  ["decorator", "chain", "Har layer **hamesha** andar wale ko call karti hai", "Handler **ruk** sakta hai (`return`)", "Decorator mein sab layers kaam karti hain, Chain mein aksar ek."],
+  ["adapter", "facade", "**1** class, interface **badal** ke fit karata hai", "**Bahut** classes ke aage **naya simple** interface", "Adapter = translator. Facade = receptionist."],
+  ["adapter", "bridge", "**Baad mein**: cheezein bani hui hain, fit nahi ho rahi", "**Pehle se**: design time pe do dimensions alag", "Adapter fix hai, Bridge plan hai."],
+  ["factory", "abstract", "**Ek** product (`createNotification()`)", "Matching **family** (`createButton()` + `createInput()`)", "Abstract Factory = kai factory methods ek interface mein."],
+  ["factory", "builder", "**Kaunsa** object banana hai", "**Kaise** banana hai, step by step", "Factory ek call mein deta hai, Builder parts jod ke."],
+  ["composite", "interpreter", "Tree, akela aur group same", "Composite tree + har node pe `interpret()`", "Interpreter asal mein Composite ka ek use hai."],
+  ["command", "memento", "Kaam ko object banao, `undo()` uske andar", "Sirf state ka snapshot", "Command ka \"purani state save\" wala undo = chhota memento."],
+  ["observer", "mediator", "Subject **ek-taraf** broadcast karta hai", "Objects **do-taraf** beech wale se baat karte hain", "Observer: \"sabko batao\". Mediator: \"tower se poochho\"."],
+];
+
+const QUIZ = [
+  ["App mein sirf ek hi DB connection chahiye, jo poori app share kare.", "singleton"],
+  ["User Email / SMS / WhatsApp chune, us hisaab se sahi notification object banana hai.", "factory"],
+  ["Pizza: size zaroori, baaki crust, cheese, toppings optional. 5 se zyada toppings allowed nahi.", "builder"],
+  ["Shaadi card ka ek template hai. Har guest ke liye copy chahiye, bas naam alag.", "prototype"],
+  ["Dark mode on kiya toh button, input, checkbox, sab dark set mein aane chahiye. Mix nahi.", "abstract"],
+  ["Checkout pe user UPI, Card ya COD runtime pe badal sakta hai.", "strategy"],
+  ["Naya payment SDK amount paise mein object ke andar maangta hai, tumhara app `pay(rupees)` bolta hai.", "adapter"],
+  ["Coffee mein milk, sugar, caramel: jitni marzi layers, kisi bhi order mein.", "decorator"],
+  ["Ek \"Place Order\" button ke peeche restaurant, payment, rider aur SMS service sahi order mein chalani hain.", "facade"],
+  ["Same video dobara maanga toh server pe mat jao, pehle wala copy de do.", "proxy"],
+  ["Sirf premium users video dekh sakein, baaki ko wahin rok do. Asli service ko badle bina.", "proxy"],
+  ["Folder ke andar files aur folders. Poore folder ka size ek call mein chahiye.", "composite"],
+  ["Remotes (basic, smart) × devices (TV, speaker). Har combination ki class nahi banani.", "bridge"],
+  ["Game mein 1 lakh ped, sirf 3 type ke. Texture har ped mein copy hua toh RAM khatam.", "flyweight"],
+  ["Naya video aaye toh saare subscribers ko notification, aur koi bhi kabhi bhi unsubscribe kar sake.", "observer"],
+  ["Stock wapas aaye toh \"Notify me\" dabane walon ko message bhejna hai.", "observer"],
+  ["Text editor mein Ctrl+Z aur Ctrl+Y chahiye.", "command"],
+  ["Order Placed → Preparing → Delivered. \"Cancel\" ka jawab har step pe alag.", "state"],
+  ["Music player: same play button, Stopped mein \"shuru se\", Paused mein \"resume\".", "state"],
+  ["Express app: logger → auth → admin check → controller. Koi bhi beech mein rok sake.", "chain"],
+  ["Refund: ₹5000 tak agent, ₹50,000 tak manager, usse upar director.", "chain"],
+  ["Chai aur coffee: steps ka order same, sirf brew aur extras alag.", "template"],
+  ["Apni Playlist class pe `for...of` chalana hai, andar ka array dikhaye bina.", "iterator"],
+  ["Airport pe planes ek doosre se nahi, sirf tower se baat karein.", "mediator"],
+  ["Game ka save point: haar gaye toh last save pe wapas.", "memento"],
+  ["Cart items (Book, Phone) pe GST, shipping jaise naye calculations, item classes badle bina.", "visitor"],
+  ["Spreadsheet formula `=2+3*4` ko evaluate karna hai.", "interpreter"],
+];
+
+const KAUNSA = {
+  start: { q: "Tumhe kya karna hai?", opts: [
+    ["Object **banana** hai", "make"], ["Objects ko **jodna** hai", "join"], ["Objects ka **behaviour** / baat-cheet", "talk"] ] },
+  make: { q: "Object banane mein kya problem hai?", opts: [
+    ["Sirf ek hi chahiye, sab share karein", "=singleton"], ["Kaunsa banana hai, runtime pe decide hota hai", "=factory"],
+    ["Matching family / set chahiye", "=abstract"], ["Bahut saare optional parts, step by step", "=builder"], ["Existing ki copy se banana hai", "=prototype"] ] },
+  join: { q: "Jodne mein kya problem hai?", opts: [
+    ["Interface match nahi karta", "=adapter"], ["Runtime pe feature layer jodni hai", "=decorator"],
+    ["Complex system ke aage simple darwaza chahiye", "=facade"], ["Access control / cache / lazy loading", "=proxy"],
+    ["Data tree hai (part-whole)", "=composite"], ["Do dimensions alag-alag badhenge", "=bridge"], ["Lakhon similar objects, memory bachani hai", "=flyweight"] ] },
+  talk: { q: "Behaviour mein kya chahiye?", opts: [
+    ["Algorithm runtime pe swap", "=strategy"], ["Steps ka order fix, kuch steps alag", "=template"],
+    ["Ek badle, sabko khabar", "=observer"], ["Kaam ko object banana (undo / queue)", "=command"],
+    ["State ke hisaab se behaviour", "=state"], ["Pata nahi kaun handle karega", "=chain"],
+    ["Collection pe loop", "=iterator"], ["Sab ek beech wale se baat karein", "=mediator"],
+    ["Snapshot save / restore", "=memento"], ["Class badle bina naya operation", "=visitor"], ["Chhoti language evaluate karni hai", "=interpreter"] ] },
+};
+
+/* ---------------- helpers ---------------- */
+const byId = Object.fromEntries(P.map((p) => [p.id, p]));
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const md = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+const plain = (s) => s.replace(/[`*]/g, "");
+const raw = (attr, id) => { const el = document.querySelector(`script[${attr}="${id}"]`); return el ? el.textContent.replace(/^\n/, "").replace(/\s+$/, "") : ""; };
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+const KW = new Set("abstract as async await boolean break case catch class const constructor continue default do else export extends false finally for from function if implements import in instanceof interface let new null number of private protected public readonly return static string super switch this throw true try type typeof undefined void while yield".split(" "));
+function highlight(code) {
+  const re = /(\/\/[^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_$][\w$]*)\b/g;
+  let out = "", last = 0, m;
+  while ((m = re.exec(code))) {
+    out += esc(code.slice(last, m.index));
+    const t = esc(m[0]);
+    if (m[1]) out += `<span class="tk-c">${t}</span>`;
+    else if (m[2]) out += `<span class="tk-s">${t}</span>`;
+    else if (m[3]) out += `<span class="tk-n">${t}</span>`;
+    else if (KW.has(m[4])) out += `<span class="tk-k">${t}</span>`;
+    else if (/^[A-Z]/.test(m[4])) out += `<span class="tk-t">${t}</span>`;
+    else out += t;
+    last = re.lastIndex;
+  }
+  return out + esc(code.slice(last));
+}
+
+/* ---------------- revised (localStorage) ---------------- */
+const KEY = "dp-copy-revised";
+let revised = new Set();
+try { revised = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) {}
+const saveRevised = () => { try { localStorage.setItem(KEY, JSON.stringify([...revised])); } catch (e) {} };
+
+/* ---------------- index ---------------- */
+let famFilter = "all";
+function renderToc() {
+  const q = $("#q").value.trim().toLowerCase();
+  const route = location.hash.split("/")[2] || "";
+  const match = (p) => (famFilter === "all" || p.fam === famFilter) &&
+    (!q || [p.name, p.example, p.line, p.analogy, FAM[p.fam].name].join(" ").toLowerCase().includes(q));
+  let html = "";
+  for (const f of ["c", "s", "b"]) {
+    const list = P.filter((p) => p.fam === f && match(p));
+    if (!list.length) continue;
+    html += `<li class="toc-group ${f}">${FAM[f].name}</li>`;
+    for (const p of list) {
+      html += `<li><a href="#/p/${p.id}" ${route === p.id ? 'aria-current="page"' : ""}>
+        <span class="no">${p.n}</span>
+        <span>${esc(p.name)}${p.depth === "peek" ? '<span class="peek">overview</span>' : ""}</span>
+        <span class="tick" aria-label="${revised.has(p.id) ? "revised" : ""}">${revised.has(p.id) ? "✓" : ""}</span></a></li>`;
+    }
+  }
+  $("#toc").innerHTML = html || `<li class="toc-empty">"${esc(q)}" se koi pattern nahi mila. Doosra shabd try karo, ya family filter "Sab" karo.</li>`;
+}
+
+/* ---------------- views ---------------- */
+function progressHtml() {
+  const n = revised.size;
+  return `<div class="progress"><div class="bar" aria-hidden="true"><i style="width:${(n / P.length) * 100}%"></i></div>
+    <span>${n} / ${P.length} revised</span></div>`;
+}
+
+function viewHome() {
+  const fam = (f) => `<section class="family ${f}"><h2>${FAM[f].name}</h2><p>${FAM[f].hi}</p><ol>${
+    P.filter((p) => p.fam === f).map((p) => `<li><a href="#/p/${p.id}"><span>${p.emoji} ${esc(p.name)}</span>
+      <span class="meta ${revised.has(p.id) ? "done" : ""}">${revised.has(p.id) ? "✓ revised" : p.depth === "peek" ? "overview" : esc(p.example.split(/[+(]/)[0].trim())}</span></a></li>`).join("")
+  }</ol></section>`;
+  return `
+    <div class="hero">
+      <h1>Design Patterns ki copy</h1>
+      <p>Saare 23 GoF patterns, TypeScript code aur desi examples ke saath: Swiggy, YouTube, Domino's, chai. 17 detail mein homework ke saath, 6 quick overview.</p>
+      <span class="stamp">✔ Course complete</span>
+      ${progressHtml()}
+    </div>
+    <div class="families">${fam("c")}${fam("s")}${fam("b")}</div>
+
+    <h2 class="section-title">Revision kaise karein</h2>
+    <div class="tools">
+      <a class="tool" href="#/cards"><strong>🃏 Flashcards</strong><span>Analogy padho, pattern ka naam yaad karo, phir card palto.</span></a>
+      <a class="tool" href="#/quiz"><strong>📝 Scenario quiz</strong><span>${QUIZ.length} real-life situations: batao kaunsa pattern lagega.</span></a>
+      <a class="tool" href="#/kaunsa"><strong>🤔 Kaunsa pattern?</strong><span>2 sawaalon mein apni problem ka pattern dhoondo.</span></a>
+      <a class="tool" href="#/compare"><strong>⚖️ Confusing jode</strong><span>State vs Strategy, Decorator vs Proxy, aur ${PAIRS.length - 2} aur.</span></a>
+    </div>
+    <footer>Code chalane ke liye: <code>node 02-behavioral/state.ts</code> (Node 22.6+). Poore notes: <a href="NOTES.md">NOTES.md</a>. Keyboard: <code>/</code> search, <code>←</code> <code>→</code> pichla / agla pattern.</footer>`;
+}
+
+function viewPattern(p) {
+  const i = P.indexOf(p), prev = P[i - 1], next = P[i + 1];
+  const code = raw("data-code", p.id), diag = raw("data-diagram", p.id);
+  const list = (arr) => `<ul>${arr.map((x) => `<li>${md(x)}</li>`).join("")}</ul>`;
+  const done = revised.has(p.id);
+  const pairs = PAIRS.filter((x) => x[0] === p.id || x[1] === p.id);
+  return `
+    <div class="p-no" aria-hidden="true">${p.n}</div>
+    <div class="crumb"><span class="fam ${p.fam}">${FAM[p.fam].name}</span><span>${FAM[p.fam].hi}</span>
+      ${p.depth === "peek" ? '<span class="chip">Quick overview</span>' : '<span class="chip">Detail + homework</span>'}</div>
+    <h1 class="p-title"><span class="hl" style="--d:0">${esc(p.name)}</span> <span aria-hidden="true">${p.emoji}</span></h1>
+    <p class="p-line">${md(p.line)}</p>
+    <div class="analogy"><b>Real life mein</b>${md(p.analogy)}</div>
+
+    <section class="p-section"><h2>Problem kya thi?</h2><p>${md(p.problem)}</p></section>
+    <section class="p-section"><h2>Solution</h2>${list(p.solution)}</section>
+    ${diag ? `<section class="p-section"><h2>Diagram</h2><pre class="diagram">${esc(diag)}</pre></section>` : ""}
+    <section class="p-section"><h2>Code</h2>
+      <div class="code-wrap">
+        <div class="code-head"><span>${esc(p.example)}${p.file ? ` · poora code: <a href="${p.file}">${p.file}</a>` : " · NOTES.md mein"}</span>
+          <button class="copy" data-copy="${p.id}">Copy</button></div>
+        <pre><code>${highlight(code)}</code></pre>
+      </div>
+    </section>
+    <section class="p-section"><h2>Kab use karein?</h2>
+      <div class="when"><div class="yes"><h3>✅ Kab</h3>${list(p.when)}</div><div class="no"><h3>⚠️ Kab nahi</h3><p>${md(p.not)}</p></div></div>
+    </section>
+    <section class="p-section"><h2>Asli duniya mein</h2>${list(p.real)}</section>
+    ${p.galti ? `<section class="p-section"><h2>🐞 Meri galtiyan</h2><div class="galti"><ul>${p.galti.map((g) => `<li>${md(g)}</li>`).join("")}</ul></div></section>` : ""}
+    ${pairs.length ? `<section class="p-section"><h2>Kisse confuse hota hai?</h2><ul>${pairs.map((x) => {
+      const other = byId[x[0] === p.id ? x[1] : x[0]];
+      return `<li><a href="#/p/${other.id}">${esc(other.name)}</a>: ${md(x[4])}</li>`; }).join("")}</ul></section>` : ""}
+    <section class="p-section"><h2>🎤 Interview line</h2><p class="interview">"${esc(p.interview)}"</p></section>
+
+    <div class="p-actions">
+      <button class="btn ${done ? "done" : "primary"}" id="markBtn" aria-pressed="${done}">${done ? "✓ Revised" : "Revised mark karo"}</button>
+      <span style="color:var(--pencil);font-size:14px">Progress is browser mein save hota hai.</span>
+    </div>
+    <nav class="pager" aria-label="Pichla aur agla pattern">
+      ${prev ? `<a href="#/p/${prev.id}"><small>← Pichla</small>${esc(prev.name)}</a>` : "<span></span>"}
+      ${next ? `<a href="#/p/${next.id}" style="text-align:right"><small>Agla →</small>${esc(next.name)}</a>` : `<a href="#/quiz" style="text-align:right"><small>Sab ho gaya</small>Quiz do 📝</a>`}
+    </nav>`;
+}
+
+/* flashcards */
+let deck = [], deckI = 0;
+function viewCards() {
+  if (!deck.length) deck = shuffle(P);
+  const p = deck[deckI];
+  return `
+    <h1 class="view-title">🃏 Flashcards</h1>
+    <p class="page-intro">Analogy padho aur socho kaunsa pattern hai. Card dabao (ya <code>Space</code>) palatne ke liye, <code>→</code> agla.</p>
+    <div class="card-stage">
+      <button class="flash" id="flash" aria-label="Card palto">
+        <div class="face front">
+          <span class="hint" style="margin-top:0">${FAM[p.fam].name} · ${esc(p.example)}</span>
+          <div class="q">${md(p.analogy)}</div>
+          <div class="hand">${md(p.line.replace(p.name, "____"))}</div>
+          <span class="hint">Palatne ke liye dabao</span>
+        </div>
+        <div class="face back">
+          <span class="hint" style="margin-top:0;color:${FAM[p.fam].color}">${FAM[p.fam].name}</span>
+          <div class="ans">${p.emoji} ${esc(p.name)}</div>
+          <div class="q" style="font-size:18px;line-height:28px">Key trick: ${md(p.trick)}</div>
+          <span class="hint">"${esc(p.interview)}"</span>
+        </div>
+      </button>
+    </div>
+    <div class="card-ctrl">
+      <button class="btn" data-card="prev">← Pichla</button>
+      <button class="btn primary" data-card="next">Agla →</button>
+      <button class="btn" data-card="shuffle">🔀 Phir se shuffle</button>
+      <a class="btn" href="#/p/${p.id}">Pattern kholo</a>
+      <span class="count">${deckI + 1} / ${deck.length}</span>
+    </div>`;
+}
+
+/* quiz */
+let quiz = null;
+function newQuiz() { quiz = { qs: shuffle(QUIZ).slice(0, 10), i: 0, score: 0, answered: false, opts: [] }; }
+function quizOpts(ans) {
+  const pair = PAIRS.filter((x) => x[0] === ans || x[1] === ans).map((x) => (x[0] === ans ? x[1] : x[0]));
+  const pool = shuffle([...new Set([...shuffle(pair).slice(0, 2), ...shuffle(P.map((p) => p.id))])].filter((id) => id !== ans)).slice(0, 3);
+  return shuffle([ans, ...pool]);
+}
+function viewQuiz() {
+  if (!quiz) newQuiz();
+  if (quiz.i >= quiz.qs.length) {
+    const s = quiz.score, msg = s >= 9 ? "Ekdum pakka! 🏆" : s >= 7 ? "Badhiya! Bas confusing jode ek baar dekh lo." : s >= 5 ? "Theek hai. Flashcards ek round aur karo." : "Koi baat nahi, notes ek baar aur padho aur phir try karo.";
+    return `<h1 class="view-title">📝 Quiz ka result</h1>
+      <p class="score" style="font-size:48px;line-height:1.2;margin:20px 0 6px">${s} / ${quiz.qs.length}</p>
+      <p class="page-intro">${msg}</p>
+      <div class="card-ctrl"><button class="btn primary" data-quiz="restart">Naya quiz shuru karo</button><a class="btn" href="#/compare">Confusing jode dekho</a></div>`;
+  }
+  const [q, ans] = quiz.qs[quiz.i];
+  if (!quiz.opts.length) quiz.opts = quizOpts(ans);
+  return `<h1 class="view-title">📝 Scenario quiz</h1>
+    <div class="steps"><span>Sawaal ${quiz.i + 1} / ${quiz.qs.length}</span><span>· Score: ${quiz.score}</span></div>
+    <p class="quiz-q">${md(q)}</p>
+    <div class="opts" role="group" aria-label="Options">${quiz.opts.map((id) => `<button class="opt" data-opt="${id}">${byId[id].emoji} ${esc(byId[id].name)}</button>`).join("")}</div>
+    <div class="feedback" id="feedback" aria-live="polite"></div>`;
+}
+function answerQuiz(id, btn) {
+  if (quiz.answered) return;
+  quiz.answered = true;
+  const ans = quiz.qs[quiz.i][1], ok = id === ans;
+  if (ok) quiz.score++;
+  document.querySelectorAll(".opt").forEach((b) => {
+    b.disabled = true;
+    if (b.dataset.opt === ans) b.classList.add("right");
+  });
+  if (!ok) btn.classList.add("wrong");
+  const p = byId[ans];
+  $("#feedback").innerHTML = `<p><strong>${ok ? "✅ Sahi!" : `❌ Jawab: ${esc(p.name)}`}</strong> ${md(p.line)}</p>
+    <button class="btn primary" data-quiz="next">${quiz.i + 1 < quiz.qs.length ? "Agla sawaal" : "Result dekho"}</button>`;
+  $("[data-quiz=next]").focus();
+}
+
+/* kaunsa */
+let kTrail = ["start"];
+function viewKaunsa() {
+  const cur = kTrail[kTrail.length - 1];
+  const crumbs = kTrail.length > 1 ? `<div class="steps"><button data-k="reset">Shuru se</button>${kTrail.length > 1 ? '<button data-k="back">Ek kadam peeche</button>' : ""}</div>` : "";
+  if (cur.startsWith("=")) {
+    const p = byId[cur.slice(1)];
+    return `<h1 class="view-title">🤔 Kaunsa pattern?</h1>${crumbs}
+      <div class="result"><span class="hint" style="color:${FAM[p.fam].color}">${FAM[p.fam].name}</span>
+        <div class="ans">${p.emoji} ${esc(p.name)}</div>
+        <p>${md(p.line)}</p><p style="color:var(--pencil)">${md(p.analogy)}</p>
+        <a class="btn primary" href="#/p/${p.id}">${esc(p.name)} padho</a></div>`;
+  }
+  const node = KAUNSA[cur];
+  return `<h1 class="view-title">🤔 Kaunsa pattern?</h1>
+    <p class="page-intro">Apni problem socho aur jo sabse paas lage, woh chuno.</p>${crumbs}
+    <p class="quiz-q">${node.q}</p>
+    <div class="opts">${node.opts.map(([label, to]) => `<button class="opt" data-k="${to}">${md(label)}</button>`).join("")}</div>`;
+}
+
+/* compare */
+function viewCompare() {
+  return `<h1 class="view-title">⚖️ Confusing jode</h1>
+    <p class="page-intro">Yeh patterns code mein milte-julte dikhte hain. Farak intent mein hai.</p>
+    <div class="table-scroll"><table class="rev"><thead><tr><th>Jodi</th><th>Pehla</th><th>Doosra</th><th>Yaad rakhne ka tareeka</th></tr></thead><tbody>
+    ${PAIRS.map(([a, b, x, y, z]) => `<tr><td><a href="#/p/${a}">${esc(byId[a].name)}</a> vs <a href="#/p/${b}">${esc(byId[b].name)}</a></td><td>${md(x)}</td><td>${md(y)}</td><td>${md(z)}</td></tr>`).join("")}
+    </tbody></table></div>`;
+}
+
+/* table */
+function viewTable() {
+  return `<h1 class="view-title">📋 Revision table</h1>
+    <p class="page-intro">Exam se pehle ek nazar: saare 23 patterns, ek-ek line mein.</p>
+    <div class="table-scroll"><table class="rev"><thead><tr><th>Pattern</th><th>Family</th><th>Ek line</th><th>Real life</th><th>Key trick</th></tr></thead><tbody>
+    ${P.map((p) => `<tr><td><a href="#/p/${p.id}">${p.emoji} ${esc(p.name)}</a></td><td style="color:${FAM[p.fam].color}">${FAM[p.fam].name}</td><td>${md(p.line)}</td><td>${esc(p.example)}</td><td>${md(p.trick)}</td></tr>`).join("")}
+    </tbody></table></div>`;
+}
+
+/* ---------------- router ---------------- */
+function render() {
+  const [, view, id] = location.hash.split("/");
+  const main = $("#main");
+  let html, title = "Design Patterns ki copy";
+  if (view === "p" && byId[id]) { html = viewPattern(byId[id]); title = `${byId[id].name} · Design Patterns ki copy`; }
+  else if (view === "cards") html = viewCards();
+  else if (view === "quiz") html = viewQuiz();
+  else if (view === "kaunsa") html = viewKaunsa();
+  else if (view === "compare") html = viewCompare();
+  else if (view === "table") html = viewTable();
+  else html = viewHome();
+  main.innerHTML = html;
+  document.title = title;
+  document.querySelectorAll(".modes a").forEach((a) => {
+    const r = a.dataset.route, on = (r === "home" && !view) || r === view;
+    on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+  });
+  renderToc();
+}
+let lastView = null;
+window.addEventListener("hashchange", () => {
+  const view = location.hash.split("/")[1] || "";
+  render();
+  closeMenu();
+  if (view !== lastView || view === "p") { window.scrollTo(0, 0); $("#main").focus({ preventScroll: true }); }
+  lastView = view;
+});
+
+/* ---------------- events ---------------- */
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button");
+  if (!t) return;
+  if (t.matches(".fam-btn")) {
+    famFilter = t.dataset.fam;
+    document.querySelectorAll(".fam-btn").forEach((b) => b.setAttribute("aria-pressed", b === t));
+    renderToc();
+  } else if (t.id === "markBtn") {
+    const id = location.hash.split("/")[2];
+    revised.has(id) ? revised.delete(id) : revised.add(id);
+    saveRevised();
+    render();
+    $("#markBtn").focus();
+  } else if (t.dataset.copy) {
+    navigator.clipboard.writeText(raw("data-code", t.dataset.copy)).then(
+      () => { t.textContent = "Copied ✓"; setTimeout(() => (t.textContent = "Copy"), 1500); },
+      () => { t.textContent = "Copy nahi hua"; });
+  } else if (t.id === "flash") {
+    t.classList.toggle("flipped");
+  } else if (t.dataset.card) {
+    const a = t.dataset.card;
+    if (a === "next") deckI = (deckI + 1) % deck.length;
+    if (a === "prev") deckI = (deckI - 1 + deck.length) % deck.length;
+    if (a === "shuffle") { deck = shuffle(P); deckI = 0; }
+    render();
+    $(`[data-card="${a}"]`).focus();
+  } else if (t.dataset.opt) {
+    answerQuiz(t.dataset.opt, t);
+  } else if (t.dataset.quiz) {
+    if (t.dataset.quiz === "next") { quiz.i++; quiz.answered = false; quiz.opts = []; }
+    if (t.dataset.quiz === "restart") newQuiz();
+    render();
+    const first = $(".opt") || $("[data-quiz]");
+    if (first) first.focus();
+  } else if (t.dataset.k) {
+    const k = t.dataset.k;
+    if (k === "reset") kTrail = ["start"];
+    else if (k === "back") kTrail.pop();
+    else kTrail.push(k);
+    render();
+    const first = $(".opt") || $(".result a");
+    if (first) first.focus();
+  } else if (t.id === "menuBtn") {
+    const open = !$("#index").classList.contains("open");
+    $("#index").classList.toggle("open", open);
+    t.setAttribute("aria-expanded", open);
+    if (open) $("#q").focus();
+  }
+});
+function closeMenu() { $("#index").classList.remove("open"); $("#menuBtn").setAttribute("aria-expanded", "false"); }
+
+$("#q").addEventListener("input", renderToc);
+$("#q").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { const a = $("#toc a"); if (a) { location.hash = a.getAttribute("href"); $("#q").blur(); } }
+  if (e.key === "Escape") { $("#q").value = ""; renderToc(); $("#q").blur(); }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.target.matches("input, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
+  const [, view, id] = location.hash.split("/");
+  if (e.key === "/") { e.preventDefault(); if (innerWidth <= 960) $("#menuBtn").click(); else $("#q").focus(); }
+  else if (e.key === "Escape") closeMenu();
+  else if (view === "cards" && e.key === " ") { e.preventDefault(); $("#flash").classList.toggle("flipped"); }
+  else if (view === "cards" && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { $(`[data-card="${e.key === "ArrowRight" ? "next" : "prev"}"]`).click(); }
+  else if (view === "p" && byId[id] && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+    const i = P.indexOf(byId[id]) + (e.key === "ArrowRight" ? 1 : -1);
+    if (P[i]) location.hash = `#/p/${P[i].id}`;
+  }
+});
+
+render();
+lastView = location.hash.split("/")[1] || "";
+</script>
+</body>
+</html>

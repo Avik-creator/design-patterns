@@ -6,6 +6,25 @@ Har pattern ka code maine khud type kiya hai, homework kiya hai, aur jo galtiyan
 📘 **Poori revision notes:** [`NOTES.md`](./NOTES.md)
 Isme flow diagrams, real-life examples, "meri galtiyan" sections, interview one-liners aur self-test hain.
 
+🌐 **Interactive website:** [`index.html`](./index.html)
+Saare 23 GoF patterns (17 detail mein + 6 overview) ek notebook-style page pe. Isme search, flashcards, scenario quiz, "Kaunsa pattern?" helper, confusing jode, revision table aur "revised ✓" tracking hai.
+
+---
+
+## 🌐 Website kholo / GitHub Pages pe daalo
+
+**Local:** `index.html` ko browser mein double-click karke kholo. Koi server ya install nahi chahiye.
+
+**GitHub Pages (free link):**
+1. Repo pe jao → **Settings** → **Pages**
+2. **Source:** "Deploy from a branch"
+3. **Branch:** `main`, folder `/ (root)` → **Save**
+4. 1-2 minute baad link milega: `https://<username>.github.io/<repo-name>/`
+
+> ⚠️ Private repo pe GitHub Pages ke liye paid plan (Pro) chahiye. Free mein chahiye toh repo public karo.
+
+Keyboard: `/` search · `←` `→` pichla/agla pattern · flashcards mein `Space` se card palto.
+
 ---
 
 ## 🚀 Kaise chalayein
@@ -27,7 +46,8 @@ node 01-creational/builder.ts
 ```
 DesignPatterns/
 ├── README.md
-├── NOTES.md                      ← revision notes (diagrams + galtiyan + self-test)
+├── NOTES.md                      ← revision notes (diagrams + galtiyan + self-test + baaki 6 overview)
+├── index.html                    ← interactive website (saare 23 patterns)
 ├── 01-creational/
 │   ├── singleton.ts              ← DB connection, sirf ek object
 │   ├── factory.ts                ← Notifications: Email / SMS / WhatsApp
@@ -86,6 +106,19 @@ DesignPatterns/
 | 16 | Bridge (brief) | ✅ |
 | 17 | Flyweight (brief) | ✅ |
 
+### 👀 Baaki 6 GoF patterns (quick overview, NOTES.md + website mein)
+
+| # | Pattern | Example |
+|---|---|---|
+| 18 | Template Method | Chai / Black coffee recipe (hook ke saath) |
+| 19 | Iterator | Playlist + `for...of` (`Symbol.iterator`) |
+| 20 | Mediator | Airport control tower ✈️🗼 |
+| 21 | Memento | Game save / restore 💾 |
+| 22 | Visitor | Cart: GST / Shipping visitors |
+| 23 | Interpreter | `2 + 3 × 4` expression tree |
+
+**Saare 23 GoF patterns cover ho gaye** 🎉
+
 ---
 
 ## 🧠 Creational: ek nazar mein
@@ -126,3 +159,7 @@ DesignPatterns/
 - **Undo ke 2 tareeke:** ulta kaam karo, ya purani state save karo
 - **State vs Strategy:** code same; state khud agli state set karti hai, strategy client chunta hai
 - **`super.handle()`:** parent class ka method chalao (Chain mein = agle ko pass, Express ka `next()`)
+- **`Symbol.iterator`:** apni class pe `for...of` chalane ka built-in tareeka (Iterator)
+- **Hook method:** parent mein default wala method, child chahe toh override kare (Template Method)
+- **`Object.freeze`:** snapshot ko badalne se rokna (Memento)
+- **Double dispatch:** `item.accept(visitor)` → `visitor.visitBook(this)` (Visitor)
